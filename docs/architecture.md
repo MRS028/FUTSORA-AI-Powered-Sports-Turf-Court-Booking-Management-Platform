@@ -97,8 +97,10 @@ EXCLUDE USING gist (
   treat that as a conflict too.
 - State machine: `pending -> confirmed -> completed`, `pending -> cancelled`,
   `confirmed -> cancelled`, `confirmed -> no_show`. Anything else is rejected.
-- An unpaid `pending` booking holds the slot for a configurable time, then it is
-  cancelled. A payment that arrives after that is flagged for refund.
+- A player's unpaid `pending` booking holds the slot for the venue's `hold_minutes`,
+  then it is cancelled (done on the next booking request, no background job). A payment
+  that arrives after that must be flagged for refund (Phase 6).
+- Opening hours and weekend are read in the venue time zone from the settings.
 
 ## 5. SSLCommerz integration
 

@@ -2,8 +2,8 @@
 
 AI-powered booking management for sports turfs and courts. Phitron final project.
 
-**Status:** authentication, venues, courts, price rules and memberships are ready.
-Booking, payment and AI features are not built yet. See [progress.md](progress.md) for the current state.
+**Status:** authentication, venues, courts, pricing, memberships and booking are ready.
+Online payment, reports and AI features are not built yet. See [progress.md](progress.md) for the current state.
 
 ## Problem
 
@@ -153,6 +153,51 @@ Rules:
 - Price rules of the same court and day type cannot overlap. `end_time` `00:00` means midnight.
 - Money is returned as a string such as `"1500.00"` to avoid rounding problems.
 
+## Booking
+
+| Method | Path | Who |
+|---|---|---|
+| GET | `/courts/{id}/slots?date=YYYY-MM-DD` | anyone |
+| POST | `/bookings/quote` | logged in user |
+| POST | `/bookings` | player for self; staff and admin may send `user_id` |
+| GET | `/bookings`, `/bookings/{id}` | player sees own; staff and admin see all |
+| POST | `/bookings/{id}/cancel` | owner, staff, admin |
+| PATCH | `/bookings/{id}/status` | staff, admin |
+| GET | `/customers` | staff, admin (to find a customer) |
+
+Times are sent with a time zone, for example `2027-01-05T18:00:00+06:00`.
+
+```mermaid
+flowchart TD
+    A[Request] --> B[Release expired holds]
+    B --> C[Court active and venue has a policy]
+    C --> D[Time matches slots and opening hours]
+    D --> E[Price per slot minus membership discount]
+    E --> F[Insert as pending]
+    F -->|overlap constraint| G[HTTP 409]
+    F --> H[HTTP 201]
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending
+    pending --> confirmed
+    pending --> cancelled
+    confirmed --> completed
+    confirmed --> cancelled
+    confirmed --> no_show
+```
+
+- **Price:** each slot takes the matching weekday or weekend price rule, otherwise the base
+  price. The membership discount is applied to the sum.
+- **Double booking:** a PostgreSQL exclusion constraint rejects overlaps, even when two
+  requests arrive together.
+- **Hold:** a player's pending booking is released after the venue's `hold_minutes`. Until
+  online payment exists, staff confirm bookings. Staff-made bookings do not expire.
+- **Cancellation:** pending bookings can be cancelled before they start. Confirmed ones need
+  the venue's `cancellation_window_hours`. Admin can always cancel. No refund is made yet.
+- A venue without a policy cannot be booked.
+
 ## Demo data
 
 ```powershell
@@ -198,6 +243,8 @@ uv run --directory Backend alembic revision --autogenerate -m "describe the chan
 ## Environment variables
 
 All variables are listed in [.env.example](.env.example).
+
+- `VENUE_TIMEZONE` (default `Asia/Dhaka`) and `WEEKEND_DAYS` (default `[4,5]`, Friday and Saturday).
 
 - Always required: `DATABASE_URL`, `JWT_SECRET_KEY` (32+ characters).
 - Also required when `APP_ENV=production`: LLM, embedding, SSLCommerz, payment URL

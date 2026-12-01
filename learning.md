@@ -213,6 +213,61 @@ Test না থাকলে এটা চোখে পড়ত না।
 কারণ date range-এর type আছে। Time-only range-এর built-in type নেই, তাই price rule service-এ check
 করে court row lock করেছি।
 
+## Phase 5: Booking engine
+
+### 1. Pure function আগে, database পরে
+
+`schedule.py`, `price_calculator.py`, `booking_rules.py`-তে কোনো database নেই। Input দিলে output,
+তাই test করা সহজ আর viva-তে বোঝানোও সহজ।
+
+### 2. Time zone
+
+- Database-এ সময় UTC-তে থাকে, venue-র খোলা-বন্ধ আর weekend ধরা হয় `Asia/Dhaka`-তে।
+- Request-এ time zone বাধ্যতামূলক (`AwareDatetime`), নাহলে 6টা মানে কোন 6টা বোঝা যায় না।
+- Windows-এ `zoneinfo`-র জন্য `tzdata` package লাগে।
+- রাত 1টার booking আসলে আগের দিনের business day-র হতে পারে।
+
+### 3. Price হিসাব
+
+প্রতিটা slot-এর দাম আলাদা করে (rule না পেলে base price), যোগ করে, তারপর membership discount।
+`Decimal` আর `ROUND_HALF_UP`। Client কখনো দাম পাঠাতে পারে না, server নিজে হিসাব করে।
+
+### 4. State machine
+
+কোন status থেকে কোনটায় যাওয়া যায় তা একটা dictionary-তে। অনেকগুলো `if`-এর চেয়ে পরিষ্কার।
+
+### 5. Double booking: দুই স্তর
+
+1. Service আগে check করে সুন্দর message দেয়।
+2. Database constraint শেষ পাহারাদার। দুটো request একসাথে এলে একটা `23P01` (বা deadlock `40P01`)
+   error পায়, সেটা 409 বানাই।
+
+Test-এ প্রথম check বন্ধ করে (`monkeypatch`) দ্বিতীয় স্তরটা আলাদা করে যাচাই করেছি।
+
+### 6. Hold expiry
+
+Background job ছাড়াই: booking-সংক্রান্ত request এলে মেয়াদোত্তীর্ণ pending গুলো `cancelled` করি।
+
+### 7. `SELECT ... FOR UPDATE`
+
+Cancel আর confirm একসাথে এলে row lock থাকায় একটা অপেক্ষা করে, তারপর নতুন status দেখে।
+
+### 8. N+1 এড়ানো
+
+`contains_eager` আর `selectinload` দিয়ে court, venue, policy, price rule একবারে আনি।
+`lazy="raise"` থাকায় ভুল হলে সাথে সাথে error আসত।
+
+### 9. বড় শিক্ষা: test পাস মানেই app চলে না
+
+156-এর আগের সব test পাস করছিল, অথচ চালু server-এ slot endpoint 500 দিচ্ছিল। কারণ test সব model
+import করত, app করত না, তাই `Payment` relationship খুঁজে পায়নি। এখন `main.py` সব model load করে,
+আর একটা test আলাদা process-এ এটা যাচাই করে। **সবসময় নিজে server চালিয়েও দেখতে হবে।**
+
+### Viva-র জন্য প্রশ্ন
+
+**Player অন্যের booking দেখতে চাইলে?** Service owner মিলিয়ে দেখে, না মিললে 403। List-এ `user_id`
+filter পাঠালেও player-এর ক্ষেত্রে নিজের id বসিয়ে দেওয়া হয়।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।
