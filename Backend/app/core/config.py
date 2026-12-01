@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -49,6 +50,11 @@ class Settings(BaseSettings):
 
     database_url: SecretStr
 
+    # venue opening hours and prices are read in this time zone
+    venue_timezone: str = "Asia/Dhaka"
+    # Python weekday numbers: Monday = 0, so 4 and 5 are Friday and Saturday
+    weekend_days: list[int] = [4, 5]
+
     jwt_secret_key: SecretStr
     jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
     access_token_expire_minutes: int = 60
@@ -78,6 +84,26 @@ class Settings(BaseSettings):
     seed_password: SecretStr | None = None
 
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+    @field_validator("venue_timezone")
+    @classmethod
+    def check_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValueError("is not a known time zone") from None
+        return value
+
+    @field_validator("weekend_days")
+    @classmethod
+    def check_weekend_days(cls, value: list[int]) -> list[int]:
+        if any(day not in range(7) for day in value):
+            raise ValueError("days must be between 0 (Monday) and 6 (Sunday)")
+        return value
+
+    @property
+    def timezone(self) -> ZoneInfo:
+        return ZoneInfo(self.venue_timezone)
 
     @property
     def is_production(self) -> bool:
