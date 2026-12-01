@@ -1,4 +1,4 @@
-# SlotSathi
+# FUTSORA
 
 AI-powered booking management for sports turfs and courts. Phitron final project.
 
@@ -40,8 +40,8 @@ Open `.env` and set these values:
 
 ```
 POSTGRES_PASSWORD=your-password
-DATABASE_URL=postgresql+asyncpg://slotsathi:your-password@127.0.0.1:5433/slotsathi
-TEST_DATABASE_URL=postgresql+asyncpg://slotsathi:your-password@127.0.0.1:5433/slotsathi_test
+DATABASE_URL=postgresql+asyncpg://futsora:your-password@127.0.0.1:5433/futsora
+TEST_DATABASE_URL=postgresql+asyncpg://futsora:your-password@127.0.0.1:5433/futsora_test
 JWT_SECRET_KEY=a-random-string-of-at-least-32-characters
 ```
 
@@ -72,6 +72,21 @@ uv run --directory Backend uvicorn app.main:app --reload
 - API docs: <http://127.0.0.1:8000/docs>
 - Health: `GET /api/v1/health`
 - Database readiness: `GET /api/v1/health/ready` (503 until PostgreSQL is reachable)
+
+### Daily use (VS Code terminal)
+
+Open the repository folder in VS Code. With Docker Desktop running:
+
+```powershell
+docker compose up -d --wait
+```
+
+```powershell
+uv run --directory Backend uvicorn app.main:app --reload
+```
+
+Stop the API with `Ctrl+C` and the database with `docker compose stop`. For code
+completion, choose `Backend/.venv/Scripts/python.exe` with "Python: Select Interpreter".
 
 Docker Compose currently runs only the database. The API and embedding services are added later.
 

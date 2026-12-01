@@ -19,6 +19,23 @@
 | 14 | Docker and deployment | Not started |
 | 15 | Frontend and admin dashboard | Not started |
 
+## Marking rubric
+
+| # | Criterion | Marks | Built in | Status |
+|---|---|---|---|---|
+| A | Project idea and originality | 10 | whole project | Ongoing |
+| B1 | Setup: uv, `/api/v1`, pydantic-settings, `.env.example`, fail on missing secret | 3 | Phase 1 | Done |
+| B2 | Structure: modules, layers, `Depends` | 4 | Phase 1, 3+ | Partial: services and repositories start in Phase 3 |
+| B3 | Database: async SQLAlchemy, Postgres, 3+ tables, Alembic, seed | 5 | Phase 2, 4 | Partial: seed script missing |
+| B4 | Domain API: full CRUD, schemas, filter and search | 4 | Phase 4, 5 | Not started |
+| B5 | Error handling and status codes | 3 | Phase 1 onwards | Partial: base ready, domain APIs pending |
+| B6 | LLM chat: integration layer, system prompt, multi-turn | 6 | Phase 9 | Not started |
+| B7 | Tool calling: 2+ database-backed tools | 7 | Phase 10 | Not started |
+| B8 | RAG: pgvector, ingest, answers from chunks, says when nothing is found | 8 | Phase 11 | Not started: table ready |
+| B9 | MCP: 2+ tools, 1 resource, 1 prompt, HTTP `/mcp` and stdio | 8 | Phase 12 | Not started |
+| B10 | Auth: JWT, hashing, expiry, roles | 7 | Phase 3 | Not started |
+| B11 | Docker: Dockerfile and compose that really work | 5 | Phase 14 | Partial: database only |
+
 ## Phase 1: Backend foundation (2026-12-01)
 
 Done:
@@ -65,8 +82,7 @@ Notes:
 ## Needed from me
 
 - [x] Start Docker Desktop (needed for Phase 2)
-- [ ] Add the project document and marking rubric to the repository folder
-- [ ] Confirm the product name: SlotSathi or FUTSORA
-- [ ] Confirm the Git email is verified on GitHub account `MRS028`
+- [x] Product name confirmed: FUTSORA
+- [x] Git email verified on GitHub account `MRS028`
 - [ ] Create an SSLCommerz sandbox store (needed for Phase 6)
 - [ ] Choose an LLM provider and get an API key (needed for Phase 9)

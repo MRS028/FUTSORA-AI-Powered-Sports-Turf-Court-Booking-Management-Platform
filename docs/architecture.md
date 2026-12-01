@@ -1,4 +1,4 @@
-# SlotSathi: Architecture and Plan
+# FUTSORA: Architecture and Plan
 
 This is the design we follow. When a decision changes, update this file in the same commit.
 
@@ -198,8 +198,7 @@ Tests are written inside each phase. Phase 13 fills gaps and audits security.
 
 | Question | Working assumption |
 |---|---|
-| Product name: "FUTSORA" or "SlotSathi"? | SlotSathi |
-| Where is the project document and rubric? | Follow the written instructions only |
+| Is there a longer project document besides the rubric? | Follow the written instructions |
 | Is a price per slot or per hour? | Per slot |
 | Which days are weekend? | Friday and Saturday, configurable |
 | Can a venue stay open past midnight? | Needed for futsal, decide in Phase 4 |
