@@ -1,0 +1,23 @@
+"""Imports every model once, so SQLAlchemy and Alembic know about all tables."""
+
+from app.core.database import Base
+from app.modules.bookings import models as bookings
+from app.modules.chat import models as chat
+from app.modules.courts import models as courts
+from app.modules.knowledge import models as knowledge
+from app.modules.memberships import models as memberships
+from app.modules.payments import models as payments
+from app.modules.users import models as users
+from app.modules.venues import models as venues
+
+__all__ = [
+    "Base",
+    "bookings",
+    "chat",
+    "courts",
+    "knowledge",
+    "memberships",
+    "payments",
+    "users",
+    "venues",
+]

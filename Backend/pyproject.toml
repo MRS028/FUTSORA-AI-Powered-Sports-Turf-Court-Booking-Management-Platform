@@ -4,8 +4,10 @@ version = "0.1.0"
 description = "AI-powered sports turf and court booking management platform"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "asyncpg>=0.32.0",
     "fastapi>=0.165.0",
+    "pgvector>=0.5.1",
     "pydantic-settings>=2.16.3",
     "sqlalchemy[asyncio]>=2.1.9",
     "uvicorn[standard]>=0.55.0",
@@ -29,6 +31,14 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+# the local alembic/ folder has the same name as the library
+known-third-party = ["alembic"]
+
+[tool.ruff.lint.per-file-ignores]
+# generated migrations contain long constraint expressions
+"alembic/versions/*" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
