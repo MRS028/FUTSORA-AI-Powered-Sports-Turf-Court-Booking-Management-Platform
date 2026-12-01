@@ -194,14 +194,19 @@ Tests are written inside each phase. Phase 13 fills gaps and audits security.
 | SSLCommerz doc is old and has contradictions | Wrong assumptions | Verify each step in the sandbox |
 | No LLM API key yet | Phase 9 blocked | Choose a provider |
 
-## 10. Open decisions
+## 10. Decisions taken as assumptions (Phase 4)
+
+- A price is per slot.
+- `close_time` earlier than `open_time` means the next day. A price rule cannot cross
+  midnight, so it is split into two rules.
+- Venue, court and price lists are public. Changes are admin only.
+
+## 11. Open decisions
 
 | Question | Working assumption |
 |---|---|
 | Is there a longer project document besides the rubric? | Follow the written instructions |
-| Is a price per slot or per hour? | Per slot |
 | Which days are weekend? | Friday and Saturday, configurable |
-| Can a venue stay open past midnight? | Needed for futsal, decide in Phase 4 |
 | LLM provider? | Decide before Phase 9 |
 
 Multi-tenant SaaS later: add a `businesses` table above `venues` and a `venue_staff`

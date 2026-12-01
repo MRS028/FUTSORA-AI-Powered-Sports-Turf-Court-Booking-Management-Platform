@@ -6,8 +6,8 @@
 | 1 | Backend foundation | Done |
 | 2 | Database design and migrations | Done |
 | 3 | Authentication and authorization | Done |
-| 4 | Venues, courts, pricing | Next |
-| 5 | Booking engine and availability | Not started |
+| 4 | Venues, courts, pricing | Done |
+| 5 | Booking engine and availability | Next |
 | 6 | SSLCommerz payments | Not started |
 | 7 | Refunds and reconciliation | Not started |
 | 8 | Admin and reporting APIs | Not started |
@@ -25,10 +25,10 @@
 |---|---|---|---|---|
 | A | Project idea and originality | 10 | whole project | Ongoing |
 | B1 | Setup: uv, `/api/v1`, pydantic-settings, `.env.example`, fail on missing secret | 3 | Phase 1 | Done |
-| B2 | Structure: modules, layers, `Depends` | 4 | Phase 1, 3+ | Partial: auth and users follow it, other modules pending |
-| B3 | Database: async SQLAlchemy, Postgres, 3+ tables, Alembic, seed | 5 | Phase 2, 4 | Partial: seed script missing |
-| B4 | Domain API: full CRUD, schemas, filter and search | 4 | Phase 4, 5 | Not started |
-| B5 | Error handling and status codes | 3 | Phase 1 onwards | Partial: base ready, domain APIs pending |
+| B2 | Structure: modules, layers, `Depends` | 4 | Phase 1, 3+ | Partial: users, auth, venues, courts, memberships follow it |
+| B3 | Database: async SQLAlchemy, Postgres, 3+ tables, Alembic, seed | 5 | Phase 2, 4 | Done |
+| B4 | Domain API: full CRUD, schemas, filter and search | 4 | Phase 4, 5 | Partial: venues, courts, price rules, memberships done; bookings pending |
+| B5 | Error handling and status codes | 3 | Phase 1 onwards | Partial: used by all current APIs |
 | B6 | LLM chat: integration layer, system prompt, multi-turn | 6 | Phase 9 | Not started |
 | B7 | Tool calling: 2+ database-backed tools | 7 | Phase 10 | Not started |
 | B8 | RAG: pgvector, ingest, answers from chunks, says when nothing is found | 8 | Phase 11 | Not started: table ready |
@@ -100,6 +100,29 @@ Left for later:
 - No rate limit on login yet (security audit, Phase 13)
 - No password change or reset, no logout (a token lives until it expires)
 
+## Phase 4: Venues, courts, pricing (2026-12-01)
+
+Done:
+
+- [x] Venue CRUD and venue policy
+- [x] Court CRUD with filter and search
+- [x] Price rule CRUD with overlap check
+- [x] Membership CRUD, `/memberships/me`
+- [x] `scripts/seed.py` with demo data
+- [x] Fixed: update responses showed unrounded values such as `2200` instead of `2200.00`
+
+Verified:
+
+- 101 tests passed, Ruff and MyPy clean
+- Development database seeded (2 venues, 5 courts); second run created nothing
+- Live server: listing, filters, price rules and policy
+
+Assumptions to confirm:
+
+- Price is per slot
+- Weekend is Friday and Saturday (applied in Phase 5)
+- A venue may close after midnight
+
 ## Needed from me
 
 - [x] Start Docker Desktop (needed for Phase 2)
@@ -107,5 +130,6 @@ Left for later:
 - [x] Git email verified on GitHub account `MRS028`
 - [ ] Create my admin account with `scripts/create_admin.py`
 - [ ] Push to GitHub (I do this myself)
+- [ ] Set `SEED_PASSWORD` in `.env` and run the seed script for demo accounts
 - [ ] Create an SSLCommerz sandbox store (needed for Phase 6)
 - [ ] Choose an LLM provider and get an API key (needed for Phase 9)

@@ -2,8 +2,8 @@
 
 AI-powered booking management for sports turfs and courts. Phitron final project.
 
-**Status:** foundation, database and authentication are ready. Venue, booking, payment
-and AI features are not built yet. See [progress.md](progress.md) for the current state.
+**Status:** authentication, venues, courts, price rules and memberships are ready.
+Booking, payment and AI features are not built yet. See [progress.md](progress.md) for the current state.
 
 ## Problem
 
@@ -127,6 +127,51 @@ To promote an existing user:
 ```powershell
 uv run --directory Backend python -m scripts.create_admin --email you@example.com --promote
 ```
+
+## Venue and court APIs
+
+All paths start with `/api/v1`. List endpoints accept `page` and `size`.
+
+| Method | Path | Who | Filters |
+|---|---|---|---|
+| GET | `/venues`, `/venues/{id}` | anyone | `search`, `area` |
+| POST, PATCH, DELETE | `/venues`, `/venues/{id}` | admin | |
+| GET / PUT | `/venues/{id}/policy` | anyone / admin | |
+| GET | `/courts`, `/courts/{id}` | anyone | `venue_id`, `sport_type`, `min_price`, `max_price`, `search` |
+| POST, PATCH, DELETE | `/courts`, `/courts/{id}` | admin | |
+| GET / POST | `/courts/{id}/price-rules` | anyone / admin | |
+| PATCH, DELETE | `/price-rules/{id}` | admin | |
+| GET | `/memberships/me` | logged in user | |
+| GET, POST, PATCH, DELETE | `/memberships`, `/memberships/{id}` | admin | `user_id`, `venue_id` |
+| GET | `/admin/venues`, `/admin/courts` | admin | includes inactive records |
+
+Rules:
+
+- `DELETE` on a venue or court deactivates it, so booking history stays.
+- Prices are per slot. A court's `base_price` applies when no price rule matches.
+- `close_time` earlier than `open_time` means the venue closes the next day.
+- Price rules of the same court and day type cannot overlap. `end_time` `00:00` means midnight.
+- Money is returned as a string such as `"1500.00"` to avoid rounding problems.
+
+## Demo data
+
+```powershell
+uv run --directory Backend python -m scripts.seed
+```
+
+This creates two **demo** venues with five courts, price rules and a policy. They are
+invented examples, not real businesses or real policies. It is safe to run again.
+
+### Demo credentials
+
+Set `SEED_PASSWORD` (8+ characters) in `.env` and run the seed command. The accounts
+below then use that password. No password is stored in the repository.
+
+| Email | Role |
+|---|---|
+| `demo.admin@example.com` | admin |
+| `demo.staff@example.com` | staff |
+| `demo.player@example.com` | player (10% membership in the first demo venue) |
 
 ## Database
 

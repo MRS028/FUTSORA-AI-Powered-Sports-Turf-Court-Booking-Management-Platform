@@ -160,6 +160,59 @@ Database থেকে পড়লে সাথে সাথে কার্য�
 
 **Logout কীভাবে হবে?** এখন token expire না হওয়া পর্যন্ত বৈধ। তবে user-কে deactivate করলে সাথে সাথে বন্ধ।
 
+## Phase 4: Venues, courts, pricing
+
+### 1. CRUD এবং HTTP status
+
+- Create → 201, read/update → 200, delete → 204 (body নেই)।
+- **PUT** পুরোটা বদলায় (venue policy), **PATCH** শুধু পাঠানো field বদলায়।
+- `model_dump(exclude_unset=True)` দিয়ে শুধু client যা পাঠিয়েছে সেটাই পাই।
+- PATCH-এ `null` পাঠালে database error হতে পারত, তাই `UpdateModel`-এ আটকেছি।
+
+### 2. Soft delete
+
+Venue বা court মুছি না, `is_active = false` করি। মুছলে পুরনো booking আর payment-এর হিসাব হারাত।
+
+### 3. Pagination, filter, search
+
+- `offset = (page - 1) * size`, আর `size` সর্বোচ্চ 100।
+- `paginate()` একটাই, সব list endpoint সেটা ব্যবহার করে (duplicate code নেই)।
+- Filter গুলো এক এক করে `statement.where(...)` যোগ হয়।
+- Query parameter অনেক হলে একটা Pydantic model-এ রাখা যায় (`CourtFilters`)।
+
+### 4. Business rule কোথায় থাকে
+
+Opening hour slot-এ ভাগ যায় কিনা, price rule overlap করে কিনা, এগুলো **service**-এ।
+Controller শুধু request নেয় আর response দেয়।
+
+### 5. রাত 12টার পরের সময়
+
+`(close - open) % (24 * 60)` দিলে 16:00 থেকে 02:00 = 600 মিনিট ঠিক আসে।
+
+### 6. Row lock (`SELECT ... FOR UPDATE`)
+
+দুজন admin একসাথে price rule দিলে দুটোই "overlap নেই" দেখতে পারত। Court row lock করলে
+একজনকে অপেক্ষা করতে হয়।
+
+### 7. যে bug ধরা পড়েছিল
+
+Update-এর পর response-এ `2200` আসছিল, অথচ database-এ `2200.00`। কারণ
+`expire_on_commit=False` থাকায় object-এ পুরনো Python value ছিল। `session.refresh()` দিয়ে ঠিক হয়েছে।
+Test না থাকলে এটা চোখে পড়ত না।
+
+### 8. Seed script
+
+- **Idempotent**: আগে আছে কিনা দেখে তবেই বানায়, তাই বারবার চালানো যায়।
+- সব কিছু এক transaction-এ, মাঝে fail করলে অর্ধেক data থাকে না।
+- Password code-এ লেখা নেই, `.env`-এর `SEED_PASSWORD` থেকে আসে।
+- Production-এ চলে না।
+
+### Viva-র জন্য প্রশ্ন
+
+**Overlap membership আর price rule আলাদাভাবে আটকালে কেন?** Membership-এ database constraint আছে,
+কারণ date range-এর type আছে। Time-only range-এর built-in type নেই, তাই price rule service-এ check
+করে court row lock করেছি।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।
