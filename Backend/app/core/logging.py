@@ -25,3 +25,7 @@ def setup_logging(level: str) -> None:
     root_logger = logging.getLogger()
     root_logger.handlers = [handler]
     root_logger.setLevel(level)
+
+    # httpx logs full URLs, and SSLCommerz puts the store password in the URL
+    for noisy_logger in ("httpx", "httpcore"):
+        logging.getLogger(noisy_logger).setLevel(logging.WARNING)
