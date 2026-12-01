@@ -12,6 +12,7 @@ from app.core.database import close_database
 from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import setup_logging
 from app.modules.auth.controllers import auth_controller
+from app.modules.courts.controllers import court_controller
 from app.modules.users.controllers import admin_user_controller
 from app.modules.venues.controllers import venue_controller
 
@@ -51,6 +52,9 @@ def create_app() -> FastAPI:
         admin_user_controller.router,
         venue_controller.router,
         venue_controller.admin_router,
+        court_controller.router,
+        court_controller.price_rule_router,
+        court_controller.admin_router,
     )
     for router in routers:
         app.include_router(router, prefix=settings.api_v1_prefix)
