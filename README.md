@@ -2,8 +2,8 @@
 
 AI-powered booking management for sports turfs and courts. Phitron final project.
 
-**Status:** the backend foundation is ready. Booking, payment and AI features are not
-built yet. See [progress.md](progress.md) for the current state.
+**Status:** the backend foundation and the database are ready. Login, booking, payment
+and AI features are not built yet. See [progress.md](progress.md) for the current state.
 
 ## Problem
 
@@ -28,7 +28,7 @@ pgvector, pytest, Ruff, MyPy.
 
 ## Local setup
 
-Requirements: Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+Requirements: Python 3.12+, [uv](https://docs.astral.sh/uv/) and Docker Desktop.
 
 Run these from the repository root:
 
@@ -36,11 +36,34 @@ Run these from the repository root:
 copy .env.example .env
 ```
 
-Open `.env` and set `DATABASE_URL` and `JWT_SECRET_KEY`. Then:
+Open `.env` and set these values:
+
+```
+POSTGRES_PASSWORD=your-password
+DATABASE_URL=postgresql+asyncpg://slotsathi:your-password@127.0.0.1:5433/slotsathi
+TEST_DATABASE_URL=postgresql+asyncpg://slotsathi:your-password@127.0.0.1:5433/slotsathi_test
+JWT_SECRET_KEY=a-random-string-of-at-least-32-characters
+```
+
+Start PostgreSQL (with pgvector):
+
+```powershell
+docker compose up -d --wait
+```
+
+Then install the dependencies:
 
 ```powershell
 uv sync --directory Backend
 ```
+
+Create the tables:
+
+```powershell
+uv run --directory Backend alembic upgrade head
+```
+
+Start the API:
 
 ```powershell
 uv run --directory Backend uvicorn app.main:app --reload
@@ -50,7 +73,29 @@ uv run --directory Backend uvicorn app.main:app --reload
 - Health: `GET /api/v1/health`
 - Database readiness: `GET /api/v1/health/ready` (503 until PostgreSQL is reachable)
 
-Docker Compose setup is not available yet. It arrives with the database phase.
+Docker Compose currently runs only the database. The API and embedding services are added later.
+
+## Database
+
+PostgreSQL 17 with the `vector` and `btree_gist` extensions. The schema is managed only
+by Alembic.
+
+| Table | Holds |
+|---|---|
+| `users` | accounts and roles |
+| `venues`, `venue_policies` | venues and their booking rules |
+| `courts`, `price_rules` | courts and peak / off-peak prices |
+| `bookings` | reservations; overlaps are blocked by the database |
+| `payments`, `refunds` | money transactions |
+| `memberships` | discounts per venue |
+| `knowledge_chunks` | text and embeddings for RAG |
+| `chat_logs` | questions asked to the assistant |
+
+After changing a model, create a migration and review the generated file:
+
+```powershell
+uv run --directory Backend alembic revision --autogenerate -m "describe the change"
+```
 
 ## Environment variables
 
@@ -61,6 +106,9 @@ All variables are listed in [.env.example](.env.example).
   and `FRONTEND_URL` settings.
 
 ## Tests and checks
+
+Integration tests need the database container. They use `TEST_DATABASE_URL`, rebuild that
+database from the migrations and empty it after each test.
 
 ```powershell
 uv run --directory Backend pytest

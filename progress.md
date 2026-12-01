@@ -4,8 +4,8 @@
 |---|---|---|
 | 0 | Repository inspection and plan | Done |
 | 1 | Backend foundation | Done |
-| 2 | Database design and migrations | Next |
-| 3 | Authentication and authorization | Not started |
+| 2 | Database design and migrations | Done |
+| 3 | Authentication and authorization | Next |
 | 4 | Venues, courts, pricing | Not started |
 | 5 | Booking engine and availability | Not started |
 | 6 | SSLCommerz payments | Not started |
@@ -38,11 +38,33 @@ Verified:
 
 Not verified yet:
 
-- A real PostgreSQL connection (only the "database down" path was run live)
+- A real PostgreSQL connection (verified later, in Phase 2)
+
+## Phase 2: Database design and migrations (2026-12-01)
+
+Done:
+
+- [x] `docker-compose.yml` with PostgreSQL 17 + pgvector on port 5433
+- [x] Separate test database
+- [x] SQLAlchemy models for 11 tables
+- [x] Migration `0001`: tables, constraints, indexes, `vector` extension
+- [x] Migration `0002`: no overlapping bookings or memberships
+
+Verified:
+
+- 27 tests passed on a real PostgreSQL, including a concurrent booking test
+- Migrations apply, revert and apply again; models and migrations match
+- Development database migrated to `0002`
+- `/api/v1/health/ready` returned 200 with the real database
+
+Notes:
+
+- The database container was stopped once from outside shortly after the first start.
+  After restarting it stayed up.
 
 ## Needed from me
 
-- [ ] Start Docker Desktop (needed for Phase 2)
+- [x] Start Docker Desktop (needed for Phase 2)
 - [ ] Add the project document and marking rubric to the repository folder
 - [ ] Confirm the product name: SlotSathi or FUTSORA
 - [ ] Confirm the Git email is verified on GitHub account `MRS028`

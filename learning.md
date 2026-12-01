@@ -52,7 +52,66 @@
 
 **`create_all()` না দিয়ে Alembic কেন?** `create_all()` শুধু নতুন table বানায়, পুরনো table-এর পরিবর্তন করতে পারে না। Alembic প্রতিটা schema change-এর history রাখে।
 
+## Phase 2: Database design and migrations
+
+### 1. Docker Compose
+
+- `docker compose up -d --wait` database চালু করে এবং healthy হওয়া পর্যন্ত অপেক্ষা করে।
+- **Volume** থাকায় container মুছলেও data থাকে।
+- `docker-entrypoint-initdb.d`-এর SQL শুধু প্রথমবার (খালি volume-এ) চলে।
+- Local PostgreSQL 5432-এ আছে, তাই container-কে 5433-এ দিয়েছি।
+
+### 2. SQLAlchemy 2.x model
+
+- `Mapped[str]` মানে NOT NULL, `Mapped[str | None]` মানে NULL হতে পারে।
+- টাকার জন্য `Numeric(10, 2)` আর Python-এ `Decimal`। `float`-এ `0.1 + 0.2` ঠিক `0.3` হয় না।
+- সময়ের জন্য `DateTime(timezone=True)`।
+- `lazy="raise"`: relation ভুলে নিজে থেকে load হলে error দেবে। এতে N+1 query ধরা পড়ে।
+- `server_default` database নিজে বসায়, তাই app ছাড়া insert করলেও default থাকে।
+- Naming convention দিলে সব constraint-এর নাম অনুমানযোগ্য হয়, migration-এ কাজে লাগে।
+
+### 3. Constraint দিয়ে data রক্ষা
+
+Check, unique আর foreign key database-এই থাকে। Code-এ bug থাকলেও ভুল data ঢুকবে না।
+`ondelete="RESTRICT"` booking বা payment থাকলে parent মুছতে দেয় না।
+
+### 4. Alembic
+
+- `revision --autogenerate` model আর database তুলনা করে migration বানায়। **সবসময় পড়ে দেখতে হবে।**
+  এখানে `vector` extension আর `pgvector` import হাতে যোগ করতে হয়েছে।
+- `upgrade head` সর্বশেষ পর্যন্ত যায়, `downgrade base` সব ফিরিয়ে নেয়।
+- `alembic check` বলে দেয় model বদলেছে কিন্তু migration লেখা হয়নি কিনা।
+- Folder-এর নামে space থাকলে `alembic.ini`-তে `path_separator = os` লাগে।
+
+### 5. Exclusion constraint (double booking আটকানো)
+
+```sql
+EXCLUDE USING gist (court_id WITH =, tstzrange(start_at, end_at, '[)') WITH &&)
+WHERE (status <> 'cancelled')
+```
+
+- মানে: একই court **এবং** সময় overlap (`&&`) করে এমন দুটো row থাকতে পারবে না।
+- `[)` = শুরু ধরা হবে, শেষ ধরা হবে না। তাই 6-7 আর 7-8 পাশাপাশি চলে।
+- `btree_gist` extension লাগে, যাতে GiST index integer-এর `=` বুঝতে পারে।
+- `WHERE` থাকায় cancel হওয়া booking slot আটকে রাখে না।
+
+### 6. pgvector
+
+`Vector(384)` column-এ embedding থাকে। `cosine_distance` যত ছোট, অর্থ তত কাছাকাছি।
+HNSW index দিয়ে দ্রুত খোঁজা যায়।
+
+### 7. Integration test
+
+- আসল PostgreSQL লাগে, কারণ exclusion constraint SQLite বা fake দিয়ে test হয় না।
+- Test database-এর নাম `_test` দিয়ে শেষ না হলে test চলে না, যাতে আসল data না মুছে যায়।
+- `asyncio.gather` দিয়ে দুটো booking একসাথে পাঠিয়ে দেখেছি একটাই সফল হয়।
+
+### Viva-র জন্য প্রশ্ন
+
+**Code-এ আগে check করলেই তো হয়, constraint কেন?** দুটো request একই মুহূর্তে check করলে দুটোই "খালি"
+দেখবে (race condition)। Constraint database-এর ভেতরে কাজ করে, তাই ফাঁকি দেওয়া যায় না।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
-- **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকাবে।
+- **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।
 - **Payment:** success URL-এ redirect মানেই payment সফল না। Backend নিজে SSLCommerz Validation API দিয়ে amount, currency আর transaction ID মিলিয়ে দেখবে।

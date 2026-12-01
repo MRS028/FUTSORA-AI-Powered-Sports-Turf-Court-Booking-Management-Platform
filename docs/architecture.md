@@ -70,6 +70,7 @@ Rules:
 - Money is `NUMERIC(10,2)` in the database and `Decimal` in Python.
 - Times are `timestamptz`. Venue local time is Asia/Dhaka.
 - Venues, courts and users are deactivated, not deleted.
+- A user cannot hold two overlapping memberships of one venue (exclusion constraint).
 - Bookings and payments use `ON DELETE RESTRICT`. Price rules cascade with their court.
 - Unique: `users.email`, `payments.transaction_id`, `refunds.refund_transaction_id`,
   `knowledge_chunks (source, chunk_index)`.
@@ -92,6 +93,8 @@ EXCLUDE USING gist (
 - `[)` lets 6:00-7:00 and 7:00-8:00 sit next to each other.
 - A violation is caught, rolled back and returned as HTTP 409.
 - The availability check in the service is only for a friendly message.
+- Concurrent inserts can also fail with a PostgreSQL deadlock error, so Phase 5 must
+  treat that as a conflict too.
 - State machine: `pending -> confirmed -> completed`, `pending -> cancelled`,
   `confirmed -> cancelled`, `confirmed -> no_show`. Anything else is rejected.
 - An unpaid `pending` booking holds the slot for a configurable time, then it is
@@ -154,8 +157,8 @@ flowchart LR
 - Tools are read-only, run as the current user, and the loop is capped (3 to 5).
 - RAG: embed the question, cosine search, keep 3 to 5 chunks above a threshold,
   answer with sources, or say the information was not found.
-- Candidate embedding model: `intfloat/multilingual-e5-small` (384 dimensions),
-  to be confirmed in Phase 11 before the vector column is created.
+- Embedding model: `intfloat/multilingual-e5-small`. The vector column is 384 wide, with
+  an HNSW cosine index. Another model size needs a new migration.
 - MCP tools call the same services as the REST API. HTTP uses a bearer token.
 
 ## 8. Roadmap
@@ -185,7 +188,6 @@ Tests are written inside each phase. Phase 13 fills gaps and audits security.
 
 | Risk | Effect | Plan |
 |---|---|---|
-| Docker daemon not running | Phase 2 cannot be verified | Start Docker Desktop before Phase 2 |
 | No SSLCommerz sandbox account yet | Phase 6 cannot be verified end to end | Register a sandbox store |
 | IPN cannot reach localhost | IPN untested locally | Use a public tunnel or a deployed server |
 | Refund API needs a registered public IP (stated for live) | Live refunds may fail | Confirm with SSLCommerz |
