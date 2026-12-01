@@ -5,8 +5,8 @@
 | 0 | Repository inspection and plan | Done |
 | 1 | Backend foundation | Done |
 | 2 | Database design and migrations | Done |
-| 3 | Authentication and authorization | Next |
-| 4 | Venues, courts, pricing | Not started |
+| 3 | Authentication and authorization | Done |
+| 4 | Venues, courts, pricing | Next |
 | 5 | Booking engine and availability | Not started |
 | 6 | SSLCommerz payments | Not started |
 | 7 | Refunds and reconciliation | Not started |
@@ -25,7 +25,7 @@
 |---|---|---|---|---|
 | A | Project idea and originality | 10 | whole project | Ongoing |
 | B1 | Setup: uv, `/api/v1`, pydantic-settings, `.env.example`, fail on missing secret | 3 | Phase 1 | Done |
-| B2 | Structure: modules, layers, `Depends` | 4 | Phase 1, 3+ | Partial: services and repositories start in Phase 3 |
+| B2 | Structure: modules, layers, `Depends` | 4 | Phase 1, 3+ | Partial: auth and users follow it, other modules pending |
 | B3 | Database: async SQLAlchemy, Postgres, 3+ tables, Alembic, seed | 5 | Phase 2, 4 | Partial: seed script missing |
 | B4 | Domain API: full CRUD, schemas, filter and search | 4 | Phase 4, 5 | Not started |
 | B5 | Error handling and status codes | 3 | Phase 1 onwards | Partial: base ready, domain APIs pending |
@@ -33,7 +33,7 @@
 | B7 | Tool calling: 2+ database-backed tools | 7 | Phase 10 | Not started |
 | B8 | RAG: pgvector, ingest, answers from chunks, says when nothing is found | 8 | Phase 11 | Not started: table ready |
 | B9 | MCP: 2+ tools, 1 resource, 1 prompt, HTTP `/mcp` and stdio | 8 | Phase 12 | Not started |
-| B10 | Auth: JWT, hashing, expiry, roles | 7 | Phase 3 | Not started |
+| B10 | Auth: JWT, hashing, expiry, roles | 7 | Phase 3 | Done |
 | B11 | Docker: Dockerfile and compose that really work | 5 | Phase 14 | Partial: database only |
 
 ## Phase 1: Backend foundation (2026-12-01)
@@ -79,10 +79,33 @@ Notes:
 - The database container was stopped once from outside shortly after the first start.
   After restarting it stayed up.
 
+## Phase 3: Authentication and authorization (2026-12-01)
+
+Done:
+
+- [x] Argon2 password hashing and JWT access tokens
+- [x] Register, login, `/auth/me`
+- [x] `get_current_user` and `require_role`; role is read from the database
+- [x] Admin APIs to list users and change role or active status
+- [x] Pagination helper for list endpoints
+- [x] `scripts/create_admin.py`
+
+Verified:
+
+- 63 tests passed, Ruff and MyPy clean
+- Live server: register 201, login 200, me 200, no token 401, player on admin API 403
+
+Left for later:
+
+- No rate limit on login yet (security audit, Phase 13)
+- No password change or reset, no logout (a token lives until it expires)
+
 ## Needed from me
 
 - [x] Start Docker Desktop (needed for Phase 2)
 - [x] Product name confirmed: FUTSORA
 - [x] Git email verified on GitHub account `MRS028`
+- [ ] Create my admin account with `scripts/create_admin.py`
+- [ ] Push to GitHub (I do this myself)
 - [ ] Create an SSLCommerz sandbox store (needed for Phase 6)
 - [ ] Choose an LLM provider and get an API key (needed for Phase 9)

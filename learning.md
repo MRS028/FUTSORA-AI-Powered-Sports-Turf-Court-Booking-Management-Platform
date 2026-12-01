@@ -111,6 +111,55 @@ HNSW index দিয়ে দ্রুত খোঁজা যায়।
 **Code-এ আগে check করলেই তো হয়, constraint কেন?** দুটো request একই মুহূর্তে check করলে দুটোই "খালি"
 দেখবে (race condition)। Constraint database-এর ভেতরে কাজ করে, তাই ফাঁকি দেওয়া যায় না।
 
+## Phase 3: Authentication and authorization
+
+### 1. Password hashing (Argon2)
+
+- Password কখনো সরাসরি রাখা হয় না, রাখা হয় **hash**। Hash থেকে password ফেরত পাওয়া যায় না।
+- প্রতিটা hash-এ আলাদা **salt** থাকে, তাই একই password-এর hash-ও আলাদা হয়।
+- Argon2 ইচ্ছা করেই ধীর আর memory-heavy, যাতে brute force কঠিন হয়।
+- CPU-heavy কাজ বলে `run_in_threadpool`-এ চালাই, নাহলে অন্য request আটকে থাকবে।
+
+### 2. JWT
+
+- তিন অংশ: header, payload, signature। Payload **encrypted না**, যে কেউ পড়তে পারে।
+- Signature থাকায় কেউ বদলাতে পারে না।
+- আমাদের token-এ শুধু `sub` (user id), `iat`, `exp`।
+- Decode করার সময় `algorithms=[...]` ঠিক করে দিই, যাতে `alg: none` দিয়ে ফাঁকি না দেওয়া যায়।
+
+### 3. Authentication বনাম Authorization
+
+- Authentication: তুমি কে? ব্যর্থ হলে **401**।
+- Authorization: তোমার অনুমতি আছে? না থাকলে **403**।
+- `get_current_user` প্রথমটা করে, `require_role` দ্বিতীয়টা।
+
+### 4. Dependency injection (`Depends`)
+
+`require_role` একটা function বানিয়ে ফেরত দেয় (closure)। Router-এ `dependencies=[...]` দিলে
+সব endpoint একসাথে protected হয়, কোনোটা ভুলে খোলা থাকে না।
+
+### 5. ছোট কিন্তু জরুরি security বিষয়
+
+- ভুল email আর ভুল password-এ একই message, যাতে কোন email আছে বোঝা না যায়।
+- Email না পেলেও একটা dummy hash verify করি, যাতে সময় দেখেও বোঝা না যায় (timing attack)।
+- Register-এ `extra="forbid"`, তাই `"role": "admin"` পাঠালে 422।
+- Response schema-তে `password_hash` নেই, তাই ভুলেও বাইরে যায় না।
+- SQLAlchemy parameter আলাদা পাঠায়, তাই SQL injection text সাধারণ লেখা হিসেবেই থাকে।
+- Search-এ `autoescape=True`, নাহলে `%` দিলে সব row মিলে যেত।
+- Admin নিজের role বদলাতে পারে না, যাতে system admin-শূন্য না হয়।
+
+### 6. Layer কীভাবে ভাগ হলো
+
+`controller` (HTTP) → `service` (rule) → `repository` (query)। `schema` দিয়ে input যাচাই
+আর output ঠিক করা হয়।
+
+### Viva-র জন্য প্রশ্ন
+
+**Role JWT-তে রাখলে সমস্যা কী?** Admin কারো role বদলালেও পুরনো token-এ আগের role থেকে যেত।
+Database থেকে পড়লে সাথে সাথে কার্যকর হয়।
+
+**Logout কীভাবে হবে?** এখন token expire না হওয়া পর্যন্ত বৈধ। তবে user-কে deactivate করলে সাথে সাথে বন্ধ।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।

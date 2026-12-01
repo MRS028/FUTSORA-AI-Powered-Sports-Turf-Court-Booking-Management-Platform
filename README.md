@@ -2,7 +2,7 @@
 
 AI-powered booking management for sports turfs and courts. Phitron final project.
 
-**Status:** the backend foundation and the database are ready. Login, booking, payment
+**Status:** foundation, database and authentication are ready. Venue, booking, payment
 and AI features are not built yet. See [progress.md](progress.md) for the current state.
 
 ## Problem
@@ -89,6 +89,44 @@ Stop the API with `Ctrl+C` and the database with `docker compose stop`. For code
 completion, choose `Backend/.venv/Scripts/python.exe` with "Python: Select Interpreter".
 
 Docker Compose currently runs only the database. The API and embedding services are added later.
+
+## Authentication
+
+| Method | Path | Who |
+|---|---|---|
+| POST | `/api/v1/auth/register` | anyone (always creates a player) |
+| POST | `/api/v1/auth/login` | anyone |
+| GET | `/api/v1/auth/me` | logged in user |
+| GET | `/api/v1/admin/users` | admin (`page`, `size`, `role`, `is_active`, `search`) |
+| GET | `/api/v1/admin/users/{id}` | admin |
+| PATCH | `/api/v1/admin/users/{id}` | admin (`role`, `is_active`) |
+
+```mermaid
+sequenceDiagram
+    Client->>API: POST /auth/login (email, password)
+    API->>DB: find user, verify Argon2 hash
+    API-->>Client: JWT (user id and expiry only)
+    Client->>API: request with Authorization: Bearer token
+    API->>API: check signature and expiry
+    API->>DB: load user, role and active flag
+    API-->>Client: response, or 401 / 403
+```
+
+In the API docs page, press **Authorize** and paste the `access_token`.
+
+### First admin
+
+Create your own admin account (the password is asked for, not passed as an argument):
+
+```powershell
+uv run --directory Backend python -m scripts.create_admin --email you@example.com --name "Your Name" --phone 01700000000
+```
+
+To promote an existing user:
+
+```powershell
+uv run --directory Backend python -m scripts.create_admin --email you@example.com --promote
+```
 
 ## Database
 
