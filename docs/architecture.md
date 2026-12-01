@@ -133,8 +133,11 @@ sequenceDiagram
 - Session start needs customer name, email, phone, city, postcode and country.
 - Refunds need `bank_tran_id` and a unique `refund_transaction_id`. A refund is
   marked done only after the status query says `refunded`.
-- The doc does not describe the IPN hash algorithm or the callback HTTP method.
-  Both must be checked in the sandbox during Phase 6.
+- The doc does not describe the IPN hash algorithm, so `verify_sign` is not used; the
+  Validation API is the proof. The callback method is also undocumented: the API accepts
+  form POST, which still has to be confirmed in the sandbox.
+- Fail and cancel messages are checked with the transaction query before they are applied.
+- Customer addresses are not collected, so the venue address and area are sent.
 
 ## 6. Authentication and authorization
 

@@ -268,6 +268,51 @@ import করত, app করত না, তাই `Payment` relationship খু�
 **Player অন্যের booking দেখতে চাইলে?** Service owner মিলিয়ে দেখে, না মিললে 403। List-এ `user_id`
 filter পাঠালেও player-এর ক্ষেত্রে নিজের id বসিয়ে দেওয়া হয়।
 
+## Phase 6: SSLCommerz payment
+
+### 1. সবচেয়ে বড় নিয়ম: callback বিশ্বাস করা যাবে না
+
+Success URL-এ যে কেউ POST পাঠাতে পারে। তাই callback শুধু একটা ইশারা। Backend নিজে Validation API-তে
+জিজ্ঞেস করে, তারপর `tran_id`, amount, currency মিলিয়ে `paid` করে।
+
+### 2. Integration layer আলাদা কেন
+
+`client.py` শুধু HTTP, `service.py` gateway-র ভাষাকে আমাদের object-এ বদলায়, আর business rule থাকে
+`modules/payments`-এ। Gateway বদলালে business logic বদলাতে হবে না।
+
+### 3. Idempotency
+
+SSLCommerz একই message বারবার পাঠাতে পারে (redirect + IPN)। Payment row `FOR UPDATE` lock করে
+দেখি আগে `paid` হয়েছে কিনা। তাই টাকা একবারই গোনা হয়।
+
+### 4. আক্রমণ ভেবে design
+
+- ভুয়া `val_id` → কিছু বদলায় না (নাহলে কেউ আসল payment fail করিয়ে দিতে পারত)।
+- অন্য payment-এর `val_id` → `tran_id` মেলে না, বাদ।
+- Amount বা currency না মিললে → `processing`, মানুষ দেখবে।
+- ভুয়া "fail" message → আগে gateway-তে খোঁজ নিই, টাকা এসে থাকলে `paid`।
+- Amount client পাঠাতেই পারে না।
+
+### 5. Secret log-এ চলে যাচ্ছিল
+
+`httpx` প্রতিটা request-এর পুরো URL log করে, আর SSLCommerz-এর GET API-তে `store_passwd` URL-এ থাকে।
+`httpx` logger-কে `WARNING` করে ঠিক করেছি। Test-টা যাচাই করতে fix তুলে দিয়ে দেখেছি সেটা fail করে।
+
+### 6. Mock দিয়ে test
+
+`httpx.MockTransport` দিয়ে নকল SSLCommerz বানিয়েছি, তাই আসল code-ই চলে, শুধু network নকল।
+**তবে mock পাস মানে sandbox-এ কাজ করবে, এটা নিশ্চিত না।** Sandbox-এ আলাদা করে যাচাই লাগবে।
+
+### 7. Money আসল ঘটনা
+
+Gateway টাকা confirm করলে আগে `failed` বা `cancelled` থাকলেও `paid` হয়। Booking ততক্ষণে বাতিল হলে
+payment-এ `needs_refund` লিখে রাখি।
+
+### Viva-র জন্য প্রশ্ন
+
+**IPN আর success redirect-এর পার্থক্য?** Redirect user-এর browser দিয়ে আসে, browser বন্ধ হলে হারিয়ে যায়।
+IPN SSLCommerz-এর server থেকে সরাসরি আসে, তবে public URL লাগে।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।

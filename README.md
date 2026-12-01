@@ -2,8 +2,9 @@
 
 AI-powered booking management for sports turfs and courts. Phitron final project.
 
-**Status:** authentication, venues, courts, pricing, memberships and booking are ready.
-Online payment, reports and AI features are not built yet. See [progress.md](progress.md) for the current state.
+**Status:** authentication, venues, courts, pricing, memberships, booking and payments are
+ready. SSLCommerz is tested against a fake gateway only, **not yet against the sandbox**.
+Refunds, reports and AI features are not built yet. See [progress.md](progress.md) for the current state.
 
 ## Problem
 
@@ -192,11 +193,76 @@ stateDiagram-v2
   price. The membership discount is applied to the sum.
 - **Double booking:** a PostgreSQL exclusion constraint rejects overlaps, even when two
   requests arrive together.
-- **Hold:** a player's pending booking is released after the venue's `hold_minutes`. Until
-  online payment exists, staff confirm bookings. Staff-made bookings do not expire.
+- **Hold:** a player's pending booking is released after the venue's `hold_minutes`. It is confirmed
+  when the advance is paid, or by staff. Staff-made bookings do not expire.
 - **Cancellation:** pending bookings can be cancelled before they start. Confirmed ones need
-  the venue's `cancellation_window_hours`. Admin can always cancel. No refund is made yet.
+  the venue's `cancellation_window_hours`. Admin can always cancel. Refunds are not built yet.
 - A venue without a policy cannot be booked.
+
+## Payments (SSLCommerz)
+
+| Method | Path | Who |
+|---|---|---|
+| POST | `/payments/initialize` (`booking_id`, `payment_type`) | owner, staff, admin |
+| GET | `/payments/history`, `/payments/{id}` | owner sees own; staff and admin see all |
+| POST | `/payments/{id}/sync` | owner, staff, admin |
+| GET | `/bookings/{id}/payments` | owner, staff, admin |
+| POST | `/bookings/{id}/payments` (offline payment) | staff, admin |
+| POST | `/payments/sslcommerz/success`, `fail`, `cancel`, `ipn` | called by SSLCommerz |
+
+```mermaid
+sequenceDiagram
+    Player->>API: POST /payments/initialize
+    API->>DB: pending payment (amount calculated by the server)
+    API->>SSLCommerz: create session
+    API-->>Player: checkout_url
+    Player->>SSLCommerz: pay on the hosted page
+    SSLCommerz->>API: success redirect and IPN
+    API->>DB: lock payment row
+    API->>SSLCommerz: validate val_id
+    API->>DB: paid only if tran_id, amount and BDT match
+```
+
+- A callback or IPN is never trusted. The server asks SSLCommerz before changing anything.
+- Repeated messages are harmless: the payment row is locked and counted once.
+- A made-up `val_id` changes nothing. A wrong amount or currency, or a high risk flag,
+  leaves the payment in `processing` for manual review.
+- Money received for a cancelled booking, or above its price, is marked `needs_refund`.
+- A booking is confirmed when the venue's advance has been paid.
+- Card numbers and CVV are never seen or stored; payment happens on SSLCommerz pages.
+
+### Sandbox setup
+
+1. Register a sandbox store at <https://developer.sslcommerz.com/registration/>.
+2. Put these in `.env` (never commit them):
+
+```
+SSLCOMMERZ_STORE_ID=
+SSLCOMMERZ_STORE_PASSWORD=
+SSLCOMMERZ_IS_SANDBOX=true
+SSLCOMMERZ_BASE_URL=https://sandbox.sslcommerz.com
+PAYMENT_SUCCESS_URL=http://127.0.0.1:8000/api/v1/payments/sslcommerz/success
+PAYMENT_FAIL_URL=http://127.0.0.1:8000/api/v1/payments/sslcommerz/fail
+PAYMENT_CANCEL_URL=http://127.0.0.1:8000/api/v1/payments/sslcommerz/cancel
+PAYMENT_IPN_URL=
+```
+
+3. For IPN, expose the API with a public HTTPS address and set
+   `PAYMENT_IPN_URL=https://<public-host>/api/v1/payments/sslcommerz/ipn`.
+
+### Sandbox verification procedure (not done yet)
+
+| # | Step | Expected |
+|---|---|---|
+| 1 | Create a booking, call `/payments/initialize` | `checkout_url` returned |
+| 2 | Open it and pay with a sandbox test method | browser returns to the success URL |
+| 3 | `GET /payments/{id}` | `paid`, booking `confirmed` |
+| 4 | Repeat and choose failure, then cancel | `failed`, then `cancelled` |
+| 5 | With a public IPN URL, pay and close the browser | IPN marks it `paid` |
+| 6 | Without IPN, call `/payments/{id}/sync` | status updated |
+
+Check during steps 2 and 4 that SSLCommerz posts the form fields `tran_id`, `val_id` and
+`status`; the public documentation does not describe the redirect request.
 
 ## Demo data
 
