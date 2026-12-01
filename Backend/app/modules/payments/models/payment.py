@@ -78,6 +78,9 @@ class Payment(TimestampMixin, Base):
     # our own id; SSLCommerz allows at most 30 characters for tran_id
     transaction_id: Mapped[str] = mapped_column(String(30), unique=True)
     gateway_transaction_id: Mapped[str | None] = mapped_column(String(100))
+    # SSLCommerz sessionkey (to query later) and val_id (the validation reference)
+    session_key: Mapped[str | None] = mapped_column(String(100))
+    validation_id: Mapped[str | None] = mapped_column(String(100))
     status: Mapped[str] = mapped_column(String(20), server_default=PaymentStatus.PENDING.value)
     validation_status: Mapped[str | None] = mapped_column(String(30))
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
