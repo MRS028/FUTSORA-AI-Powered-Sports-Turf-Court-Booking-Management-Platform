@@ -4,7 +4,7 @@ AI-powered booking management for sports turfs and courts. Phitron final project
 
 **Status:** authentication, venues, courts, pricing, memberships, booking and payments are
 ready. SSLCommerz is tested against a fake gateway only, **not yet against the sandbox**.
-Dashboard APIs are ready. The chat API works with OpenRouter; tool calling, RAG and MCP are not built yet. See [progress.md](progress.md) for the current state.
+Dashboard APIs are ready. The chat API works with OpenRouter and calls database-backed tools; RAG and MCP are not built yet. See [progress.md](progress.md) for the current state.
 
 ## Problem
 
@@ -336,10 +336,33 @@ How the figures are defined:
 ```mermaid
 flowchart LR
     Client --> Controller --> ChatService
-    ChatService -->|system prompt + history + question| LLMClient
-    LLMClient --> GeminiClient --> Gemini
+    ChatService -->|prompt, history, question, tool list| LLMClient --> Model[LLM provider]
+    Model -->|asks for a tool| ChatService
+    ChatService --> Executor[Tool executor] --> Services --> Repos --> PG[(PostgreSQL)]
+    Executor -->|result| ChatService
     ChatService --> ChatLog[(chat_logs)]
 ```
+
+### Tool calling
+
+The model only decides which tool it needs. The application checks the role and the
+arguments, runs an existing service, and sends the result back. The response lists the tools
+that really ran in `tools_used`.
+
+| Tool | Who | What it reads |
+|---|---|---|
+| `find_courts` | everyone | active venues and courts, so the model can get a `court_id` |
+| `free_slots` | everyone | free slots of a court on a day, with prices |
+| `price_quote` | everyone | total, membership discount and advance (creates nothing) |
+| `booking_status` | everyone | own bookings and payments; staff and admin can look up any id |
+| `daily_revenue` | staff, admin | money received, refunds and bookings of a day |
+
+- All tools are **read-only**. Booking and cancelling stay in the booking APIs.
+- Players are not offered `daily_revenue`, and the executor refuses it if asked anyway.
+- Another player's booking and a missing booking give the same answer.
+- Names, emails and phone numbers are not part of any tool result.
+- The model may ask for tools `CHAT_MAX_TOOL_ROUNDS` times (3 to 5, default 4), at most
+  5 calls each time.
 
 Setup in `.env` (never commit the key). Two providers are supported:
 
@@ -350,8 +373,10 @@ Setup in `.env` (never commit the key). Two providers are supported:
 
 - The provider sits behind the `LLMClient` interface, so another one can be added.
 - Temporary errors are retried twice; the key is sent in a header and never logged.
-- The assistant has no database tools yet, so it must say it does not have live data.
-- **Privacy:** questions and history are sent to the chosen provider (OpenRouter passes
+- The model can misread a correct tool result. In one real run it reported the wrong free
+  slots for one court, so the booking screens remain the source of truth.
+- Venue rules and facilities (for example parking) wait for the knowledge base (RAG).
+- **Privacy:** questions, history and tool results are sent to the chosen provider (OpenRouter passes
   them on to a model host). Name, email and phone are not added by the server.
 - There is no per-user rate limit yet.
 

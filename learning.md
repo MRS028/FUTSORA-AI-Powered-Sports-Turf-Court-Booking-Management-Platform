@@ -439,6 +439,51 @@ argument আসে **JSON string** হিসেবে। HTTP 200-এও body-�
 **Temperature, token কী?** Token হলো লেখার টুকরো, খরচ token-এ হিসাব হয়। `maxOutputTokens` উত্তরের
 সীমা। Temperature উত্তরের বৈচিত্র্য, আমরা default রেখেছি।
 
+## Phase 10: Tool calling
+
+### 1. Tool calling আসলে কী?
+
+LLM database দেখতে পারে না। আমরা তাকে tool-এর **নাম, বর্ণনা আর argument-এর schema** পাঠাই। Model
+বলে "`free_slots(court_id=1, day=...)` চালাও"। চালায় **আমাদের code**, result ফেরত পাঠাই, তারপর model
+উত্তর লেখে।
+
+```text
+প্রশ্ন → model → "tool চাই" → ToolExecutor → Service → Repository → DB → result → model → উত্তর
+```
+
+### 2. Security: model-কে বিশ্বাস করা যাবে না
+
+- Argument model লেখে, তাই user input-এর মতোই Pydantic দিয়ে check করি।
+- `user` আসে JWT থেকে, model থেকে না। তাই model চাইলেও অন্যের হয়ে কিছু দেখতে পারে না।
+- Player-কে `daily_revenue` দেখানোই হয় না, আর নাম বানিয়ে চাইলেও executor আটকায় (দুই স্তর)।
+- সব tool read-only। Chat দিয়ে booking তৈরি বা cancel করা যায় না।
+- "অন্যের booking" আর "booking নেই" দুটোর উত্তর একই, যাতে কোনো id আছে কিনা বোঝা না যায়।
+- Result-এ নাম, email, phone রাখিনি, কারণ result বাইরের provider-এ যায়।
+
+### 3. Loop-এর সীমা
+
+Model বারবার tool চাইতে পারে, তাই সীমা আছে (`CHAT_MAX_TOOL_ROUNDS`, 3-5)। না থাকলে খরচ আর সময়
+দুটোই লাগামছাড়া হতে পারত। এক round-এ সর্বোচ্চ 5টা call চলে।
+
+### 4. কোনো নতুন business logic লিখিনি
+
+Tool শুধু আগের service-গুলোকে ডাকে। তাই API আর chat একই দাম, একই খালি slot দেখায়। MCP-ও
+(Phase 12) এই service-গুলোই ব্যবহার করবে।
+
+### 5. আসল model-এ যা শিখলাম
+
+- Tool-এর data ঠিক থাকলেও model পড়তে ভুল করতে পারে। একবার book হওয়া slot-কে খালি বলেছিল।
+  Tool-এর বর্ণনা শক্ত করার পর ৩ বারই ঠিক বলেছে, তবে ৩ বার ঠিক মানে সবসময় ঠিক না।
+  **তাই আসল booking-এর সিদ্ধান্ত database নেয়, model না।**
+- Tool-এর বর্ণনাই model-এর manual। "id আগে জিজ্ঞেস কোরো না" লেখার পর Banglish প্রশ্নে ৩ বারই
+  সরাসরি tool ডেকেছে।
+
+### Viva-র জন্য প্রশ্ন
+
+**Model কি নিজে database query চালায়?** না। সে শুধু অনুরোধ করে, চালায় application।
+**RAG আর tool calling-এর পার্থক্য?** Tool দেয় live structured data (slot, দাম, booking)। RAG খোঁজে
+লেখা document (নিয়ম, policy)।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।
