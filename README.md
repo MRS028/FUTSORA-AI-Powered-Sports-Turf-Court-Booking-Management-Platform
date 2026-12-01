@@ -4,7 +4,7 @@ AI-powered booking management for sports turfs and courts. Phitron final project
 
 **Status:** authentication, venues, courts, pricing, memberships, booking and payments are
 ready. SSLCommerz is tested against a fake gateway only, **not yet against the sandbox**.
-Dashboard APIs are ready. The chat API is built but **not yet verified against Gemini**; tool calling, RAG and MCP are not built yet. See [progress.md](progress.md) for the current state.
+Dashboard APIs are ready. The chat API works with OpenRouter; tool calling, RAG and MCP are not built yet. See [progress.md](progress.md) for the current state.
 
 ## Problem
 
@@ -341,19 +341,18 @@ flowchart LR
     ChatService --> ChatLog[(chat_logs)]
 ```
 
-Setup: get a key from <https://aistudio.google.com/apikey> and set in `.env`:
+Setup in `.env` (never commit the key). Two providers are supported:
 
-```
-LLM_PROVIDER=gemini
-LLM_API_KEY=
-LLM_MODEL=gemini-3.5-flash-lite
-```
+| `LLM_PROVIDER` | Key from | `LLM_MODEL` example | Verified |
+|---|---|---|---|
+| `openrouter` | <https://openrouter.ai/keys> | `google/gemma-4-26b-a4b-it` | real calls |
+| `gemini` | <https://aistudio.google.com/apikey> | `gemini-3.5-flash-lite` | fake server only |
 
 - The provider sits behind the `LLMClient` interface, so another one can be added.
 - Temporary errors are retried twice; the key is sent in a header and never logged.
 - The assistant has no database tools yet, so it must say it does not have live data.
-- **Privacy:** questions and history are sent to Google. Name, email and phone are not
-  added by the server.
+- **Privacy:** questions and history are sent to the chosen provider (OpenRouter passes
+  them on to a model host). Name, email and phone are not added by the server.
 - There is no per-user rate limit yet.
 
 ## Demo data

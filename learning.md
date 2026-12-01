@@ -421,6 +421,19 @@ History client থেকে আসে, তাই `system` role নিতে দ�
 - API key header-এ (`x-goog-api-key`), URL-এ দিলে log-এ চলে যেতে পারত।
 - Model-এর নাম বদলায় আর পুরনো বন্ধ হয়, তাই `.env`-এ configurable।
 
+### 7. OpenRouter
+
+একটা key দিয়ে অনেক model। Format OpenAI-র মতো: role `system`/`user`/`assistant`/`tool`, আর tool-এর
+argument আসে **JSON string** হিসেবে। HTTP 200-এও body-তে `error` থাকতে পারে, তাই সেটাও check করি।
+`.env`-এ শুধু তিনটা line বদলালেই provider বদলায়, chat service-এ হাত দিতে হয় না।
+
+### 8. আসল model দিয়ে যা শিখলাম
+
+- Fake LLM দিয়ে test পাস করা মানে model ঠিক আচরণ করবে তা না।
+- ছোট model history বাংলা দেখে ইংরেজি প্রশ্নেও বাংলায় উত্তর দিচ্ছিল। Prompt শক্ত করেও পুরো ঠিক হয়নি,
+  তাই code থেকেই বলে দিচ্ছি শেষ message কোন লিপিতে। **যা code দিয়ে নিশ্চিত করা যায়, তা model-এর
+  উপর ছাড়া উচিত না।**
+
 ### Viva-র জন্য প্রশ্ন
 
 **Temperature, token কী?** Token হলো লেখার টুকরো, খরচ token-এ হিসাব হয়। `maxOutputTokens` উত্তরের
