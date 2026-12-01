@@ -11,6 +11,7 @@ from app.core.config import get_settings
 from app.core.database import close_database
 from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import setup_logging
+from app.modules.auth.controllers import auth_controller
 
 
 @asynccontextmanager
@@ -42,7 +43,8 @@ def create_app() -> FastAPI:
         )
 
     register_exception_handlers(app)
-    app.include_router(health.router, prefix=settings.api_v1_prefix)
+    for router in (health.router, auth_controller.router):
+        app.include_router(router, prefix=settings.api_v1_prefix)
     return app
 
 
