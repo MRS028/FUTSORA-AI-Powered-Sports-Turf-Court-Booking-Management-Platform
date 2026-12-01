@@ -21,6 +21,11 @@ from app.modules.payments.controllers import (
     refund_controller,
     sslcommerz_controller,
 )
+from app.modules.reports.controllers import (
+    admin_list_controller,
+    dashboard_controller,
+    report_controller,
+)
 from app.modules.users.controllers import admin_user_controller, customer_controller
 from app.modules.venues.controllers import venue_controller
 
@@ -73,6 +78,9 @@ def create_app() -> FastAPI:
         refund_controller.payment_router,
         refund_controller.refund_router,
         refund_controller.admin_router,
+        dashboard_controller.router,
+        report_controller.router,
+        admin_list_controller.router,
     )
     for router in routers:
         app.include_router(router, prefix=settings.api_v1_prefix)
