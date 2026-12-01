@@ -1,5 +1,6 @@
 """Shared FastAPI dependencies: database session and the logged in user."""
 
+from collections.abc import Awaitable, Callable
 from typing import Annotated
 
 from fastapi import Depends
@@ -7,9 +8,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db_session
-from app.core.exceptions import UnauthorizedError
+from app.core.exceptions import ForbiddenError, UnauthorizedError
 from app.core.security import decode_access_token
-from app.modules.users.models import User
+from app.modules.users.models import User, UserRole
 from app.modules.users.repositories.user_repository import UserRepository
 
 # auto_error=False: we raise our own error so the response format stays the same
@@ -34,3 +35,18 @@ async def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def require_role(*roles: UserRole) -> Callable[..., Awaitable[User]]:
+    """Allow only the given roles. Use as: Depends(require_role(UserRole.ADMIN))."""
+
+    async def check_role(user: CurrentUser) -> User:
+        if user.role not in roles:
+            raise ForbiddenError()
+        return user
+
+    return check_role
+
+
+AdminUser = Annotated[User, Depends(require_role(UserRole.ADMIN))]
+StaffUser = Annotated[User, Depends(require_role(UserRole.ADMIN, UserRole.STAFF))]

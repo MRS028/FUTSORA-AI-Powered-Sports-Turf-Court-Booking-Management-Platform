@@ -1,8 +1,24 @@
 from datetime import datetime
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.modules.users.models import UserRole
+
+
+class UserUpdateRequest(BaseModel):
+    """Admin can change only the role and the active flag."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: UserRole | None = None
+    is_active: bool | None = None
+
+    @model_validator(mode="after")
+    def check_something_to_change(self) -> Self:
+        if self.role is None and self.is_active is None:
+            raise ValueError("provide role or is_active")
+        return self
 
 
 class UserResponse(BaseModel):
