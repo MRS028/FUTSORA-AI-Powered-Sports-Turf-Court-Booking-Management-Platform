@@ -4,7 +4,7 @@ AI-powered booking management for sports turfs and courts. Phitron final project
 
 **Status:** authentication, venues, courts, pricing, memberships, booking and payments are
 ready. SSLCommerz is tested against a fake gateway only, **not yet against the sandbox**.
-Dashboard APIs are ready. AI features are not built yet. See [progress.md](progress.md) for the current state.
+Dashboard APIs are ready. The chat API is built but **not yet verified against Gemini**; tool calling, RAG and MCP are not built yet. See [progress.md](progress.md) for the current state.
 
 ## Problem
 
@@ -321,6 +321,40 @@ How the figures are defined:
 - **Utilization** is booked hours divided by opening hours, for active courts. Confirmed,
   completed and no show bookings count as booked.
 - Opening hours changed in the past are not remembered, so old ranges use today's hours.
+
+## AI assistant
+
+`POST /api/v1/chat` (logged in users)
+
+```json
+{ "message": "আপনাদের কি ফুটসাল টার্ফ আছে?", "history": [] }
+```
+
+`history` holds earlier `user` and `assistant` messages. Limits: message 1000 characters,
+20 history messages, 12000 characters in total.
+
+```mermaid
+flowchart LR
+    Client --> Controller --> ChatService
+    ChatService -->|system prompt + history + question| LLMClient
+    LLMClient --> GeminiClient --> Gemini
+    ChatService --> ChatLog[(chat_logs)]
+```
+
+Setup: get a key from <https://aistudio.google.com/apikey> and set in `.env`:
+
+```
+LLM_PROVIDER=gemini
+LLM_API_KEY=
+LLM_MODEL=gemini-3.5-flash-lite
+```
+
+- The provider sits behind the `LLMClient` interface, so another one can be added.
+- Temporary errors are retried twice; the key is sent in a header and never logged.
+- The assistant has no database tools yet, so it must say it does not have live data.
+- **Privacy:** questions and history are sent to Google. Name, email and phone are not
+  added by the server.
+- There is no per-user rate limit yet.
 
 ## Demo data
 

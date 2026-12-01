@@ -388,6 +388,44 @@ Admin পুরো dashboard দেখে, staff শুধু দৈনিক re
 **Report service আলাদা কেন?** পরে AI tool আর MCP একই `ReportService` ব্যবহার করবে, তাই হিসাব এক
 জায়গায় থাকে এবং তিন জায়গায় তিন রকম উত্তর আসে না।
 
+## Phase 9: LLM chat
+
+### 1. Integration layer
+
+`LLMClient` একটা interface (abstract class)। `GeminiClient` সেটা implement করে। Chat service শুধু
+interface চেনে, তাই provider বদলালে service বদলাতে হয় না, আর test-এ `FakeLLM` বসানো যায়।
+
+### 2. System prompt
+
+Model-এর স্থায়ী নির্দেশ: কী নিয়ে কথা বলবে, ভাষা, বানিয়ে বলা নিষেধ, অন্যের তথ্য না দেওয়া।
+**Prompt কোনো security না**, শুধু আচরণ ঠিক করে। আসল সুরক্ষা backend-এর permission check।
+
+### 3. Multi-turn
+
+LLM আগের কথা মনে রাখে না। প্রতিবার পুরো history পাঠাতে হয়। তাই history-র size সীমিত (খরচ আর abuse)।
+
+### 4. Prompt injection
+
+History client থেকে আসে, তাই `system` role নিতে দিই না। Tool result আর document-কেও data ধরি,
+নির্দেশ না।
+
+### 5. Retry আর timeout
+
+429 বা 503 সাময়িক, তাই 1s, 2s অপেক্ষা করে আবার চেষ্টা (exponential backoff)। 400 বা 403-এ retry
+করে লাভ নেই।
+
+### 6. Gemini-র বিশেষ বিষয়
+
+- Role `assistant` না, `model`।
+- Tool call-এর সাথে `thoughtSignature` আসে, পরের request-এ হুবহু ফেরত দিতে হয়।
+- API key header-এ (`x-goog-api-key`), URL-এ দিলে log-এ চলে যেতে পারত।
+- Model-এর নাম বদলায় আর পুরনো বন্ধ হয়, তাই `.env`-এ configurable।
+
+### Viva-র জন্য প্রশ্ন
+
+**Temperature, token কী?** Token হলো লেখার টুকরো, খরচ token-এ হিসাব হয়। `maxOutputTokens` উত্তরের
+সীমা। Temperature উত্তরের বৈচিত্র্য, আমরা default রেখেছি।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।
