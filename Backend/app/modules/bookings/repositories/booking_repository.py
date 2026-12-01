@@ -24,7 +24,11 @@ class BookingFilters(BaseModel):
 
 # a pending booking whose hold time is over does not block the slot any more
 def hold_is_over() -> ColumnElement[bool]:
-    return and_(Booking.status == BookingStatus.PENDING, Booking.hold_expires_at < func.now())
+    return and_(
+        Booking.status == BookingStatus.PENDING,
+        Booking.advance_paid == 0,
+        Booking.hold_expires_at < func.now(),
+    )
 
 
 class BookingRepository:

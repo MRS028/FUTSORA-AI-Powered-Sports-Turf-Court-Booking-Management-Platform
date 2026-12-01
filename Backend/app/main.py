@@ -16,6 +16,7 @@ from app.modules.auth.controllers import auth_controller
 from app.modules.bookings.controllers import booking_controller
 from app.modules.courts.controllers import court_controller
 from app.modules.memberships.controllers import membership_controller
+from app.modules.payments.controllers import payment_controller, sslcommerz_controller
 from app.modules.users.controllers import admin_user_controller, customer_controller
 from app.modules.venues.controllers import venue_controller
 
@@ -62,6 +63,9 @@ def create_app() -> FastAPI:
         booking_controller.router,
         booking_controller.slot_router,
         customer_controller.router,
+        payment_controller.router,
+        payment_controller.booking_router,
+        sslcommerz_controller.router,
     )
     for router in routers:
         app.include_router(router, prefix=settings.api_v1_prefix)
