@@ -18,6 +18,8 @@ from app.modules.payments.services.settlement import apply_successful_payment
 
 logger = logging.getLogger(__name__)
 
+REJECTED_BY_ADMIN = "rejected_by_admin"
+
 
 def mismatch_reason(payment: Payment, result: ValidationResult) -> str | None:
     """Compare what the gateway confirmed with our own record."""
@@ -39,7 +41,7 @@ class VerificationService:
     async def confirm(self, transaction_id: str, val_id: str) -> Payment:
         """Handle a success message. Safe to call many times for the same payment."""
         payment = await self._lock(transaction_id)
-        if payment.status in SETTLED_STATUSES:
+        if payment.status in SETTLED_STATUSES or payment.validation_status == REJECTED_BY_ADMIN:
             await self.session.commit()  # already handled, just release the lock
             return payment
 

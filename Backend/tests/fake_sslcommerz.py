@@ -21,6 +21,10 @@ class FakeSSLCommerz:
         self.down = False
         self.refuse_session = False
         self.validation_calls = 0
+        self.refund_requests: list[dict[str, str]] = []
+        self.refund_answer = "success"  # what the refund request returns
+        self.refund_state = "processing"  # what the refund status query returns
+        self.refund_down = False
 
     def pay(self, transaction_id: str, val_id: str = "VAL1", **changes: str) -> str:
         """Pretend the customer paid; changes override fields of the validation answer."""
@@ -51,6 +55,22 @@ class FakeSSLCommerz:
             self.validation_calls += 1
             answer = self.validations.get(params["val_id"], {"status": "INVALID_TRANSACTION"})
             return httpx.Response(200, json=answer)
+
+        if "refund_amount" in params:
+            if self.refund_down:
+                raise httpx.ReadTimeout("no answer", request=request)
+            self.refund_requests.append(params)
+            number = len(self.refund_requests)
+            return httpx.Response(
+                200,
+                json={
+                    "APIConnect": "DONE",
+                    "status": self.refund_answer,
+                    "refund_ref_id": f"REF{number}",
+                },
+            )
+        if "refund_ref_id" in params:
+            return httpx.Response(200, json={"APIConnect": "DONE", "status": self.refund_state})
 
         # transaction query
         found = [v for v in self.validations.values() if v["tran_id"] == params["tran_id"]]
