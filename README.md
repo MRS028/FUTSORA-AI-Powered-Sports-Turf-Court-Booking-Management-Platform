@@ -4,7 +4,7 @@ AI-powered booking management for sports turfs and courts. Phitron final project
 
 **Status:** authentication, venues, courts, pricing, memberships, booking and payments are
 ready. SSLCommerz is tested against a fake gateway only, **not yet against the sandbox**.
-Refunds, reports and AI features are not built yet. See [progress.md](progress.md) for the current state.
+Reports and AI features are not built yet. See [progress.md](progress.md) for the current state.
 
 ## Problem
 
@@ -196,7 +196,7 @@ stateDiagram-v2
 - **Hold:** a player's pending booking is released after the venue's `hold_minutes`. It is confirmed
   when the advance is paid, or by staff. Staff-made bookings do not expire.
 - **Cancellation:** pending bookings can be cancelled before they start. Confirmed ones need
-  the venue's `cancellation_window_hours`. Admin can always cancel. Refunds are not built yet.
+  the venue's `cancellation_window_hours`. Admin can always cancel. Refunds are started by an admin (below).
 - A venue without a policy cannot be booked.
 
 ## Payments (SSLCommerz)
@@ -263,6 +263,40 @@ PAYMENT_IPN_URL=
 
 Check during steps 2 and 4 that SSLCommerz posts the form fields `tran_id`, `val_id` and
 `status`; the public documentation does not describe the redirect request.
+
+## Refunds and reconciliation
+
+| Method | Path | Who |
+|---|---|---|
+| GET | `/payments/{id}/refund-quote` | admin |
+| POST | `/payments/{id}/refund` (`reason`, optional `amount`) | admin |
+| GET | `/payments/{id}/refunds` | owner, staff, admin |
+| POST | `/refunds/{id}/sync` | admin |
+| PATCH | `/refunds/{id}` (`gateway_reference` or `mark_failed`) | admin |
+| GET | `/admin/refunds`, `/admin/payments/attention` | admin |
+| POST | `/admin/payments/{id}/review` (`accept`) | admin |
+
+```mermaid
+stateDiagram-v2
+    [*] --> requested
+    requested --> processing: gateway accepted
+    requested --> failed: gateway refused
+    processing --> refunded: gateway says refunded
+    requested --> failed: admin marks failed
+    [*] --> refunded: offline refund
+```
+
+- The default amount comes from the venue policy: `refund_percent` of the payment when the
+  booking was cancelled at least `cancellation_window_hours` before the start, otherwise
+  nothing. An admin may give a different amount, up to what was paid, with a reason.
+- Money paid for an already cancelled booking, or paid twice, can be returned in full.
+- An online refund is `refunded` only after the refund status query says so.
+- If the gateway does not answer, the refund stays `requested` and blocks a second refund of
+  the same money. Check the merchant panel, then add the reference or mark it failed.
+- Cancelling a booking never sends money back automatically.
+
+Not verified against the sandbox: the refund calls, and the public IP registration that
+SSLCommerz requires for live refunds.
 
 ## Demo data
 

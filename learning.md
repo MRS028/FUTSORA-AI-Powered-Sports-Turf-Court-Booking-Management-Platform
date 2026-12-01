@@ -313,6 +313,42 @@ payment-এ `needs_refund` লিখে রাখি।
 **IPN আর success redirect-এর পার্থক্য?** Redirect user-এর browser দিয়ে আসে, browser বন্ধ হলে হারিয়ে যায়।
 IPN SSLCommerz-এর server থেকে সরাসরি আসে, তবে public URL লাগে।
 
+## Phase 7: Refund
+
+### 1. "Request accepted" মানে "টাকা ফেরত" না
+
+SSLCommerz refund request-এ `success` দিলে বোঝায় অনুরোধ নিয়েছে। তাই আমরা `processing` রাখি, আর
+status query `refunded` বললে তবেই `refunded`।
+
+### 2. অজানা ফলাফল সবচেয়ে বিপজ্জনক
+
+Request পাঠালাম, কিন্তু network timeout। Gateway পেয়েছে কিনা জানি না। আবার পাঠালে দুইবার টাকা যেতে
+পারে। তাই record `requested` থাকে, ওই টাকা আবার refund করা যায় না, admin merchant panel দেখে ঠিক করে।
+
+### 3. আগে save, পরে external call
+
+Gateway call-এর **আগে** refund row commit করি। মাঝে server বন্ধ হলেও প্রমাণ থাকে।
+
+### 4. Lock দিয়ে double refund আটকানো
+
+Payment row lock করে "আর কত refund করা যায়" হিসাব করি। দুই admin একসাথে চাপলে একটাই যায়
+(test আছে)।
+
+### 5. Policy configurable
+
+`refund_percent` আর `cancellation_window_hours` venue-র। Code-এ কোনো refund percentage লেখা নেই।
+Admin প্রয়োজনে override করতে পারে (যেমন বৃষ্টিতে venue বন্ধ), তবে paid amount-এর বেশি না।
+
+### 6. Reconciliation
+
+যেসব payment মানুষের দেখা দরকার (`processing`, `needs_refund`, অনেকক্ষণ `pending`) তাদের একটা list।
+High risk payment accept করার আগে gateway-তে আবার validate করি।
+
+### Viva-র জন্য প্রশ্ন
+
+**Cancel করলে refund নিজে থেকে হয় না কেন?** টাকা ফেরত দেওয়া অপরিবর্তনীয় কাজ, আর venue-র নিয়ম ও
+পরিস্থিতি দেখে সিদ্ধান্ত লাগে। তাই admin নিশ্চিত করে।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।

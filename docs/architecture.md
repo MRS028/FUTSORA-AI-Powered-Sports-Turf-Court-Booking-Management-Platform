@@ -133,6 +133,11 @@ sequenceDiagram
 - Session start needs customer name, email, phone, city, postcode and country.
 - Refunds need `bank_tran_id` and a unique `refund_transaction_id`. A refund is
   marked done only after the status query says `refunded`.
+- The doc describes the refund status `cancelled` with a success sentence, which looks
+  like a copy error. It is treated as unknown and left for a manual check.
+- A refund request without an answer is never resent automatically.
+- `bookings.advance_paid` is money applied to the booking. Refunds are recorded only in
+  `refunds`, so revenue reports must subtract them.
 - The doc does not describe the IPN hash algorithm, so `verify_sign` is not used; the
   Validation API is the proof. The callback method is also undocumented: the API accepts
   form POST, which still has to be confirmed in the sandbox.
