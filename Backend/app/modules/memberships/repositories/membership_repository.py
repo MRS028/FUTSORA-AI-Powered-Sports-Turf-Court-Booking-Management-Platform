@@ -1,5 +1,7 @@
 """Database queries for memberships."""
 
+from datetime import date
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +15,16 @@ class MembershipRepository:
 
     async def get(self, membership_id: int) -> Membership | None:
         return await self.session.get(Membership, membership_id)
+
+    async def get_valid(self, user_id: int, venue_id: int, day: date) -> Membership | None:
+        # the database allows only one membership per user and venue on any day
+        statement = select(Membership).where(
+            Membership.user_id == user_id,
+            Membership.venue_id == venue_id,
+            Membership.valid_from <= day,
+            Membership.valid_to >= day,
+        )
+        return await self.session.scalar(statement)
 
     async def list_memberships(
         self,

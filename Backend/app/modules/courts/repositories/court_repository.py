@@ -2,6 +2,7 @@
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import contains_eager, selectinload
 
 from app.core.db_utils import paginate
 from app.modules.courts.models import Court, PriceRule
@@ -24,6 +25,19 @@ class CourtRepository:
         """A court that players may see: the court and its venue are both active."""
         statement = (
             select(Court).join(Venue).where(Court.id == court_id, Court.is_active, Venue.is_active)
+        )
+        return await self.session.scalar(statement)
+
+    async def get_with_pricing(self, court_id: int) -> Court | None:
+        """An active court together with everything needed to price and book it."""
+        statement = (
+            select(Court)
+            .join(Court.venue)
+            .where(Court.id == court_id, Court.is_active, Venue.is_active)
+            .options(
+                contains_eager(Court.venue).selectinload(Venue.policy),
+                selectinload(Court.price_rules),
+            )
         )
         return await self.session.scalar(statement)
 

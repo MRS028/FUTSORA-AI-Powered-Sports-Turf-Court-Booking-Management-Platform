@@ -21,6 +21,17 @@ class UserUpdateRequest(BaseModel):
         return self
 
 
+class CustomerResponse(BaseModel):
+    """The little that staff need to know to make a booking."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    email: str
+    phone: str
+
+
 class UserResponse(BaseModel):
     """What the API shows about a user. password_hash is deliberately not here."""
 

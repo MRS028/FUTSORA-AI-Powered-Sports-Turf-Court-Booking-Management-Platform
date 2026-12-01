@@ -1,0 +1,385 @@
+import asyncio
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import update
+
+from app.modules.bookings.models import Booking
+from app.modules.bookings.repositories.booking_repository import BookingRepository
+from app.modules.users.models import UserRole
+
+BOOKINGS = "/api/v1/bookings"
+QUOTE = "/api/v1/bookings/quote"
+FRIDAY = 4
+MONDAY = 0
+
+
+def upcoming(weekday: int) -> date:
+    """The given weekday, at least one week from today."""
+    start = date.today() + timedelta(days=7)
+    return start + timedelta(days=(weekday - start.weekday()) % 7)
+
+
+def slot_time(day: date, hour: int) -> str:
+    return f"{day.isoformat()}T{hour:02d}:00:00+06:00"
+
+
+@pytest.fixture
+async def shop(api, create_user, auth_headers):
+    """A venue with a policy, one court with price rules, and users of every role."""
+    users = {
+        "admin": await create_user("admin@example.com", role=UserRole.ADMIN),
+        "staff": await create_user("staff@example.com", role=UserRole.STAFF),
+        "player": await create_user("player@example.com"),
+        "other": await create_user("other@example.com"),
+    }
+    headers = {name: auth_headers(user) for name, user in users.items()}
+    admin = headers["admin"]
+
+    venue = await api.post(
+        "/api/v1/venues",
+        headers=admin,
+        json={
+            "name": "Demo Arena",
+            "area": "Uttara",
+            "address": "Road 1",
+            "open_time": "06:00",
+            "close_time": "23:00",
+            "slot_minutes": 60,
+        },
+    )
+    venue_id = venue.json()["id"]
+    court = await api.post(
+        "/api/v1/courts",
+        headers=admin,
+        json={
+            "venue_id": venue_id,
+            "name": "Court A",
+            "sport_type": "futsal",
+            "capacity": 12,
+            "base_price": "1000",
+        },
+    )
+    court_id = court.json()["id"]
+    await api.post(
+        f"/api/v1/courts/{court_id}/price-rules",
+        headers=admin,
+        json={"day_type": "weekend", "start_time": "18:00", "end_time": "23:00", "price": "1500"},
+    )
+
+    async def set_policy(window_hours: int = 24) -> None:
+        response = await api.put(
+            f"/api/v1/venues/{venue_id}/policy",
+            headers=admin,
+            json={
+                "advance_percent": "30",
+                "cancellation_window_hours": window_hours,
+                "refund_percent": "80",
+                "hold_minutes": 15,
+            },
+        )
+        assert response.status_code == 200
+
+    await set_policy()
+    return {
+        "users": users,
+        "headers": headers,
+        "venue_id": venue_id,
+        "court_id": court_id,
+        "set_policy": set_policy,
+    }
+
+
+def body(shop, day: date, start: int = 10, end: int = 11, **extra) -> dict:
+    return {
+        "court_id": shop["court_id"],
+        "start_at": slot_time(day, start),
+        "end_at": slot_time(day, end),
+        **extra,
+    }
+
+
+async def book(api, shop, who: str = "player", day: date | None = None, **kwargs):
+    day = day or upcoming(MONDAY)
+    return await api.post(BOOKINGS, headers=shop["headers"][who], json=body(shop, day, **kwargs))
+
+
+# ---- price and availability ----
+
+
+async def test_quote_uses_weekend_rule_and_membership_discount(api, shop):
+    friday = upcoming(FRIDAY)
+    await api.post(
+        "/api/v1/memberships",
+        headers=shop["headers"]["admin"],
+        json={
+            "user_id": shop["users"]["player"].id,
+            "venue_id": shop["venue_id"],
+            "discount_percent": "10",
+            "valid_from": date.today().isoformat(),
+            "valid_to": (date.today() + timedelta(days=60)).isoformat(),
+        },
+    )
+    request = body(shop, friday, 17, 19)  # one off-peak slot and one peak slot
+
+    member = (await api.post(QUOTE, headers=shop["headers"]["player"], json=request)).json()
+    guest = (await api.post(QUOTE, headers=shop["headers"]["other"], json=request)).json()
+
+    assert [slot["price"] for slot in member["slots"]] == ["1000.00", "1500.00"]
+    assert member["subtotal"] == "2500.00"
+    assert member["discount_amount"] == "250.00"
+    assert member["total_price"] == "2250.00"
+    assert member["advance_amount"] == "675.00"
+    assert guest["total_price"] == "2500.00"
+
+
+async def test_booked_slot_is_shown_as_unavailable(api, shop):
+    day = upcoming(MONDAY)
+    url = f"/api/v1/courts/{shop['court_id']}/slots"
+    assert (await book(api, shop, day=day)).status_code == 201
+
+    slots = (await api.get(url, params={"date": day.isoformat()})).json()
+    taken = [slot["start_at"] for slot in slots if not slot["is_available"]]
+    past = (await api.get(url, params={"date": "2020-01-01"})).json()
+
+    assert len(slots) == 17
+    assert taken == [slot_time(day, 10)]
+    assert not any(slot["is_available"] for slot in past)
+
+
+# ---- creating ----
+
+
+async def test_player_booking_is_pending_with_a_hold(api, shop):
+    response = await book(api, shop)
+
+    booking = response.json()
+    assert response.status_code == 201
+    assert booking["status"] == "pending"
+    assert booking["total_price"] == "1000.00"
+    assert booking["advance_paid"] == "0.00"
+    assert booking["hold_expires_at"] is not None
+    assert booking["user_id"] == shop["users"]["player"].id
+
+
+async def test_overlapping_booking_returns_409(api, shop):
+    await book(api, shop, start=10, end=12)
+
+    response = await book(api, shop, who="other", start=11, end=13)
+    next_slot = await book(api, shop, who="other", start=12, end=13)
+
+    assert response.status_code == 409
+    assert next_slot.status_code == 201
+
+
+async def test_concurrent_requests_cannot_double_book(api, shop):
+    for hour in range(8, 14):
+        results = await asyncio.gather(
+            book(api, shop, who="player", start=hour, end=hour + 1),
+            book(api, shop, who="other", start=hour, end=hour + 1),
+        )
+
+        assert sorted(result.status_code for result in results) == [201, 409]
+
+
+async def test_database_constraint_alone_also_returns_409(api, shop, monkeypatch):
+    await book(api, shop)
+
+    async def sees_nothing(self, court_id, start_at, end_at):
+        return []
+
+    # switch off the friendly check, as if two requests passed it at the same moment
+    monkeypatch.setattr(BookingRepository, "find_taken", sees_nothing)
+    response = await book(api, shop, who="other")
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "CONFLICT"
+    assert "bookings_no_overlap" not in response.text
+
+
+async def test_expired_hold_frees_the_slot(api, shop, session_factory):
+    first = (await book(api, shop)).json()
+    async with session_factory() as session:
+        past = datetime.now(UTC) - timedelta(minutes=1)
+        await session.execute(update(Booking).values(hold_expires_at=past))
+        await session.commit()
+
+    second = await book(api, shop, who="other")
+    old = await api.get(f"{BOOKINGS}/{first['id']}", headers=shop["headers"]["player"])
+
+    assert second.status_code == 201
+    assert old.json()["status"] == "cancelled"
+
+
+@pytest.mark.parametrize(
+    "changes, expected",
+    [
+        ({"start_at": "2020-01-06T10:00:00+06:00", "end_at": "2020-01-06T11:00:00+06:00"}, 422),
+        ({"start_at": "2027-03-01T10:30:00+06:00", "end_at": "2027-03-01T11:30:00+06:00"}, 422),
+        ({"start_at": "2027-03-01T10:00:00", "end_at": "2027-03-01T11:00:00"}, 422),
+        ({"court_id": 999999}, 404),
+        ({"total_price": "1"}, 422),  # the client cannot choose the price
+        ({"status": "confirmed"}, 422),
+    ],
+)
+async def test_invalid_booking_is_rejected(api, shop, changes, expected):
+    request = {**body(shop, upcoming(MONDAY)), **changes}
+
+    response = await api.post(BOOKINGS, headers=shop["headers"]["player"], json=request)
+
+    assert response.status_code == expected
+
+
+async def test_venue_without_policy_cannot_be_booked(api, shop):
+    admin = shop["headers"]["admin"]
+    venue = await api.post(
+        "/api/v1/venues",
+        headers=admin,
+        json={
+            "name": "New Venue",
+            "area": "Mirpur",
+            "address": "Road 2",
+            "open_time": "06:00",
+            "close_time": "23:00",
+            "slot_minutes": 60,
+        },
+    )
+    court = await api.post(
+        "/api/v1/courts",
+        headers=admin,
+        json={
+            "venue_id": venue.json()["id"],
+            "name": "Court B",
+            "sport_type": "futsal",
+            "capacity": 10,
+            "base_price": "500",
+        },
+    )
+
+    response = await api.post(
+        BOOKINGS,
+        headers=shop["headers"]["player"],
+        json={**body(shop, upcoming(MONDAY)), "court_id": court.json()["id"]},
+    )
+
+    assert response.status_code == 422
+
+
+async def test_only_staff_can_book_for_someone_else(api, shop):
+    other_id = shop["users"]["other"].id
+
+    by_player = await book(api, shop, user_id=other_id)
+    by_staff = await book(api, shop, who="staff", user_id=other_id)
+    missing = await book(api, shop, who="staff", start=15, end=16, user_id=999999)
+
+    assert by_player.status_code == 403
+    assert by_staff.status_code == 201
+    assert by_staff.json()["user_id"] == other_id
+    assert by_staff.json()["created_by"] == shop["users"]["staff"].id
+    assert by_staff.json()["hold_expires_at"] is None
+    assert missing.status_code == 404
+
+
+async def test_staff_can_search_customers_but_players_cannot(api, shop):
+    url = "/api/v1/customers"
+
+    found = await api.get(url, headers=shop["headers"]["staff"], params={"search": "other@"})
+    forbidden = await api.get(url, headers=shop["headers"]["player"])
+
+    assert [item["email"] for item in found.json()["items"]] == ["other@example.com"]
+    assert forbidden.status_code == 403
+
+
+# ---- reading ----
+
+
+async def test_players_see_only_their_own_bookings(api, shop):
+    mine = (await book(api, shop)).json()
+    await book(api, shop, who="other", start=12, end=13)
+    player, other, staff = (shop["headers"][name] for name in ("player", "other", "staff"))
+
+    history = await api.get(BOOKINGS, headers=player)
+    spoofed = await api.get(BOOKINGS, headers=player, params={"user_id": shop["users"]["other"].id})
+    everything = await api.get(BOOKINGS, headers=staff, params={"venue_id": shop["venue_id"]})
+    stolen = await api.get(f"{BOOKINGS}/{mine['id']}", headers=other)
+
+    assert [item["id"] for item in history.json()["items"]] == [mine["id"]]
+    assert [item["id"] for item in spoofed.json()["items"]] == [mine["id"]]
+    assert everything.json()["total"] == 2
+    assert stolen.status_code == 403
+    assert (await api.get(BOOKINGS)).status_code == 401
+
+
+# ---- cancelling and status ----
+
+
+async def test_cancel_frees_the_slot_and_cannot_be_repeated(api, shop):
+    booking = (await book(api, shop)).json()
+    url = f"{BOOKINGS}/{booking['id']}/cancel"
+
+    stolen = await api.post(url, headers=shop["headers"]["other"])
+    cancelled = await api.post(url, headers=shop["headers"]["player"])
+    again = await api.post(url, headers=shop["headers"]["player"])
+    rebooked = await book(api, shop, who="other")
+
+    assert stolen.status_code == 403
+    assert cancelled.json()["status"] == "cancelled"
+    assert cancelled.json()["cancelled_at"] is not None
+    assert again.status_code == 409
+    assert rebooked.status_code == 201
+
+
+async def test_confirmed_booking_follows_the_cancellation_window(api, shop):
+    await shop["set_policy"](window_hours=720)  # 30 days, the booking is closer than that
+    booking = (await book(api, shop)).json()
+    url = f"{BOOKINGS}/{booking['id']}"
+    await api.patch(f"{url}/status", headers=shop["headers"]["staff"], json={"status": "confirmed"})
+
+    by_player = await api.post(f"{url}/cancel", headers=shop["headers"]["player"])
+    by_admin = await api.post(f"{url}/cancel", headers=shop["headers"]["admin"])
+
+    assert by_player.status_code == 422
+    assert by_admin.status_code == 200
+
+
+async def test_status_changes_follow_the_state_machine(api, shop):
+    booking = (await book(api, shop)).json()
+    url = f"{BOOKINGS}/{booking['id']}/status"
+    staff = shop["headers"]["staff"]
+
+    async def change(status: str, headers=staff) -> int:
+        return (await api.patch(url, headers=headers, json={"status": status})).status_code
+
+    assert await change("confirmed", shop["headers"]["player"]) == 403
+    assert await change("completed") == 409  # pending cannot jump to completed
+    assert await change("cancelled") == 422  # has its own endpoint
+    assert await change("confirmed") == 200
+    assert await change("pending") == 409
+    assert await change("completed") == 422  # the booking has not ended yet
+
+
+async def test_finished_booking_can_be_completed_but_never_reopened(api, shop, session_factory):
+    player = shop["users"]["player"]
+    start = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - timedelta(days=1)
+    async with session_factory() as session:
+        booking = Booking(
+            court_id=shop["court_id"],
+            user_id=player.id,
+            created_by=player.id,
+            start_at=start,
+            end_at=start + timedelta(hours=1),
+            status="confirmed",
+            total_price=Decimal("1000"),
+        )
+        session.add(booking)
+        await session.commit()
+        booking_id = booking.id
+
+    url = f"{BOOKINGS}/{booking_id}/status"
+    staff = shop["headers"]["staff"]
+    completed = await api.patch(url, headers=staff, json={"status": "completed"})
+    reopened = await api.patch(url, headers=staff, json={"status": "pending"})
+
+    assert completed.json()["status"] == "completed"
+    assert reopened.status_code == 409
