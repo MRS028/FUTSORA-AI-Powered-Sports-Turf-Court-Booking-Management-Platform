@@ -60,6 +60,7 @@ class VenueService:
         # checked after applying the changes, so a partial update cannot break the hours
         check_opening_hours(venue.open_time, venue.close_time, venue.slot_minutes)
         await self.session.commit()
+        await self.session.refresh(venue)
         return venue
 
     async def deactivate_venue(self, venue_id: int) -> None:
