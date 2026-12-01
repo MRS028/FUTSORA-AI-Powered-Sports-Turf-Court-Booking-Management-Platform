@@ -74,6 +74,9 @@ class Settings(BaseSettings):
 
     frontend_url: str | None = None
 
+    # password for the demo accounts made by scripts/seed.py (never used in production)
+    seed_password: SecretStr | None = None
+
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     @property
