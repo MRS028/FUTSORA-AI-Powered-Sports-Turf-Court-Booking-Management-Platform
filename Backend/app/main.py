@@ -14,6 +14,7 @@ from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import setup_logging
 from app.modules.auth.controllers import auth_controller
 from app.modules.bookings.controllers import booking_controller
+from app.modules.chat.controllers import chat_controller
 from app.modules.courts.controllers import court_controller
 from app.modules.memberships.controllers import membership_controller
 from app.modules.payments.controllers import (
@@ -81,6 +82,7 @@ def create_app() -> FastAPI:
         dashboard_controller.router,
         report_controller.router,
         admin_list_controller.router,
+        chat_controller.router,
     )
     for router in routers:
         app.include_router(router, prefix=settings.api_v1_prefix)
