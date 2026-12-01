@@ -2,20 +2,19 @@
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Sequence
 from typing import Any
 
 import httpx
 
 from app.integrations.llm.client import LLMClient
 from app.integrations.llm.exceptions import LLMBlockedError, LLMUnavailableError
+from app.integrations.llm.http import Sleep, post_json
 from app.integrations.llm.schemas import LLMReply, Message, ToolCall, ToolSpec
 
 logger = logging.getLogger(__name__)
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
-RETRY_STATUS_CODES = {408, 429, 500, 502, 503, 504}
-MAX_RETRIES = 2
 MAX_OUTPUT_TOKENS = 2048
 
 
@@ -26,7 +25,7 @@ class GeminiClient(LLMClient):
         model: str,
         timeout: float,
         transport: httpx.AsyncBaseTransport | None = None,  # for tests
-        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        sleep: Sleep = asyncio.sleep,
     ) -> None:
         self.api_key = api_key
         self.model = model
@@ -106,30 +105,4 @@ class GeminiClient(LLMClient):
         url = f"{BASE_URL}/models/{self.model}:generateContent"
         # key goes in a header, never in the URL, so it cannot appear in logs
         headers = {"x-goog-api-key": self.api_key}
-
-        async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as client:
-            for attempt in range(MAX_RETRIES + 1):
-                try:
-                    response = await client.post(url, json=body, headers=headers)
-                except httpx.HTTPError as error:
-                    logger.warning("Gemini request failed: %s", type(error).__name__)
-                else:
-                    if response.status_code == 200:
-                        return self._read_json(response)
-                    logger.warning("Gemini answered with HTTP %s", response.status_code)
-                    if response.status_code not in RETRY_STATUS_CODES:
-                        break
-
-                if attempt < MAX_RETRIES:
-                    await self.sleep(2**attempt)  # 1s, then 2s
-
-        raise LLMUnavailableError()
-
-    def _read_json(self, response: httpx.Response) -> dict[str, Any]:
-        try:
-            data = response.json()
-        except ValueError:
-            raise LLMUnavailableError() from None
-        if not isinstance(data, dict):
-            raise LLMUnavailableError()
-        return data
+        return await post_json(url, body, headers, self.timeout, self.transport, self.sleep)
