@@ -49,4 +49,6 @@ def require_role(*roles: UserRole) -> Callable[..., Awaitable[User]]:
 
 
 AdminUser = Annotated[User, Depends(require_role(UserRole.ADMIN))]
+# for routes that only need the check: dependencies=ADMIN_ONLY
+ADMIN_ONLY = [Depends(require_role(UserRole.ADMIN))]
 StaffUser = Annotated[User, Depends(require_role(UserRole.ADMIN, UserRole.STAFF))]

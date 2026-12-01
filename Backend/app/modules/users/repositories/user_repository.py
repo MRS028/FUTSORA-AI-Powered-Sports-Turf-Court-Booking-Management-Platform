@@ -1,8 +1,9 @@
 """Database queries for users."""
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db_utils import paginate
 from app.modules.users.models import User, UserRole
 
 
@@ -42,7 +43,5 @@ class UserRepository:
                 )
             )
 
-        total = await self.session.scalar(select(func.count()).select_from(User).where(*filters))
-        statement = select(User).where(*filters).order_by(User.id).offset(offset).limit(limit)
-        users = await self.session.scalars(statement)
-        return list(users), total or 0
+        statement = select(User).where(*filters).order_by(User.id)
+        return await paginate(self.session, statement, offset, limit)

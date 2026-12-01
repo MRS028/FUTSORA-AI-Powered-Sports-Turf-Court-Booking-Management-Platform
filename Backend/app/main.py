@@ -13,6 +13,7 @@ from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import setup_logging
 from app.modules.auth.controllers import auth_controller
 from app.modules.users.controllers import admin_user_controller
+from app.modules.venues.controllers import venue_controller
 
 
 @asynccontextmanager
@@ -44,7 +45,13 @@ def create_app() -> FastAPI:
         )
 
     register_exception_handlers(app)
-    routers = (health.router, auth_controller.router, admin_user_controller.router)
+    routers = (
+        health.router,
+        auth_controller.router,
+        admin_user_controller.router,
+        venue_controller.router,
+        venue_controller.admin_router,
+    )
     for router in routers:
         app.include_router(router, prefix=settings.api_v1_prefix)
     return app

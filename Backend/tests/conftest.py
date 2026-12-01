@@ -118,6 +118,16 @@ def auth_headers(user: User) -> dict[str, str]:
     return {"Authorization": f"Bearer {create_access_token(user.id)}"}
 
 
+@pytest.fixture
+async def admin_headers(create_user):
+    return auth_headers(await create_user("admin@example.com", role=UserRole.ADMIN))
+
+
+@pytest.fixture
+async def player_headers(create_user):
+    return auth_headers(await create_user("player@example.com"))
+
+
 @pytest.fixture(name="auth_headers")
 def auth_headers_fixture():
     return auth_headers
