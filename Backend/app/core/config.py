@@ -42,7 +42,7 @@ class Settings(BaseSettings):
         hide_input_in_errors=True,
     )
 
-    app_name: str = "SlotSathi"
+    app_name: str = "FUTSORA"
     app_env: Literal["development", "testing", "production"] = "development"
     debug: bool = False
     api_v1_prefix: str = "/api/v1"

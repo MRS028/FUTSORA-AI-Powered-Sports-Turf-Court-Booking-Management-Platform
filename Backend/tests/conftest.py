@@ -6,7 +6,7 @@ import pytest
 os.environ["APP_ENV"] = "testing"
 os.environ["DEBUG"] = "false"
 os.environ["API_V1_PREFIX"] = "/api/v1"
-os.environ["DATABASE_URL"] = "postgresql+asyncpg://test:test@127.0.0.1:1/slotsathi_test"
+os.environ["DATABASE_URL"] = "postgresql+asyncpg://test:test@127.0.0.1:1/futsora_test"
 os.environ["JWT_SECRET_KEY"] = "test-only-secret-key-that-is-long-enough"
 
 

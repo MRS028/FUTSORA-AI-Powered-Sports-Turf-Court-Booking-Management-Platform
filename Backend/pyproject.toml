@@ -1,5 +1,5 @@
 [project]
-name = "slotsathi"
+name = "futsora"
 version = "0.1.0"
 description = "AI-powered sports turf and court booking management platform"
 requires-python = ">=3.12"
