@@ -38,3 +38,11 @@ class ValidationResult(BaseModel):
     @property
     def is_successful(self) -> bool:
         return self.status in ("VALID", "VALIDATED")
+
+
+class RefundResult(BaseModel):
+    """Answer of the refund request or the refund status query."""
+
+    status: str  # request: success, processing, failed. query: refunded, processing, cancelled
+    reference: str | None = None  # refund_ref_id
+    error: str | None = None

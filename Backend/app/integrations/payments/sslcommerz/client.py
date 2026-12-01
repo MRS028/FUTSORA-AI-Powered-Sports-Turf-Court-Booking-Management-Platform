@@ -39,6 +39,21 @@ class SSLCommerzClient:
         params = self._query(tran_id=transaction_id)
         return await self._send("GET", TRANSACTION_QUERY_PATH, params=params)
 
+    async def request_refund(
+        self, bank_transaction_id: str, refund_id: str, amount: str, remarks: str
+    ) -> dict[str, Any]:
+        params = self._query(
+            bank_tran_id=bank_transaction_id,
+            refund_trans_id=refund_id,
+            refund_amount=amount,
+            refund_remarks=remarks,
+        )
+        return await self._send("GET", TRANSACTION_QUERY_PATH, params=params)
+
+    async def query_refund(self, reference: str) -> dict[str, Any]:
+        params = self._query(refund_ref_id=reference)
+        return await self._send("GET", TRANSACTION_QUERY_PATH, params=params)
+
     def _query(self, **values: str) -> dict[str, str]:
         return {
             **values,

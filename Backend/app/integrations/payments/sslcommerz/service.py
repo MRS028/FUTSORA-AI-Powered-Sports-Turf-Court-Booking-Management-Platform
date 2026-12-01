@@ -1,6 +1,7 @@
 """Turns SSLCommerz requests and responses into our own simple objects."""
 
 import logging
+from decimal import Decimal
 
 from pydantic import ValidationError
 
@@ -14,6 +15,7 @@ from app.integrations.payments.sslcommerz.exceptions import (
 from app.integrations.payments.sslcommerz.schemas import (
     CheckoutRequest,
     CheckoutSession,
+    RefundResult,
     ValidationResult,
 )
 
@@ -82,6 +84,28 @@ class SSLCommerzGateway:
             for attempt in body.get("element") or []
             if attempt.get("status") in ("VALID", "VALIDATED") and attempt.get("val_id")
         ]
+
+    async def request_refund(
+        self, bank_transaction_id: str, refund_id: str, amount: Decimal, remarks: str
+    ) -> RefundResult:
+        body = await self.client.request_refund(
+            bank_transaction_id, refund_id, str(amount), remarks[:255]
+        )
+        return self._parse_refund(body)
+
+    async def check_refund(self, reference: str) -> RefundResult:
+        body = await self.client.query_refund(reference)
+        return self._parse_refund(body)
+
+    def _parse_refund(self, body: dict) -> RefundResult:
+        # APIConnect DONE chara gateway request ta nei i ni
+        if body.get("APIConnect") != "DONE" or not body.get("status"):
+            return RefundResult(status="failed", error=str(body.get("APIConnect") or "no answer"))
+        return RefundResult(
+            status=str(body["status"]).lower(),
+            reference=body.get("refund_ref_id") or None,
+            error=body.get("errorReason") or None,
+        )
 
     def _parse(self, body: dict) -> ValidationResult:
         # empty strings from the gateway are treated as missing values
