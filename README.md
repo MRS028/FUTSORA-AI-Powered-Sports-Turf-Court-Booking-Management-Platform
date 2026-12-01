@@ -192,3 +192,4 @@ Architecture, database plan, payment flow, AI design and open questions are in
 
 Planned: monthly subscription per venue, tiers by number of courts, optional setup
 fee, and premium AI features later. No prices have been decided.
+# FUTSORA-AI-Powered-Sports-Turf-Court-Booking-Management-Platform
