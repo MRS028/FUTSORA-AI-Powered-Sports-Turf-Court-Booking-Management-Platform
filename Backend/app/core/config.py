@@ -1,0 +1,134 @@
+"""Application settings, loaded from environment variables and the .env file."""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal, Self
+
+from pydantic import SecretStr, ValidationError, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# .env file ta repository root e thake (Backend folder er ek dhap upore)
+ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+
+# these are only mandatory in production
+PRODUCTION_REQUIRED_FIELDS = (
+    "llm_provider",
+    "llm_api_key",
+    "llm_model",
+    "embedding_service_url",
+    "embedding_model",
+    "embedding_dimension",
+    "sslcommerz_store_id",
+    "sslcommerz_store_password",
+    "sslcommerz_base_url",
+    "payment_success_url",
+    "payment_fail_url",
+    "payment_cancel_url",
+    "payment_ipn_url",
+    "frontend_url",
+)
+
+
+class ConfigurationError(RuntimeError):
+    """Raised when the app cannot start because of bad configuration."""
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=ENV_FILE,
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,  # "KEY=" is treated the same as a missing key
+        extra="ignore",
+        hide_input_in_errors=True,
+    )
+
+    app_name: str = "SlotSathi"
+    app_env: Literal["development", "testing", "production"] = "development"
+    debug: bool = False
+    api_v1_prefix: str = "/api/v1"
+
+    database_url: SecretStr
+
+    jwt_secret_key: SecretStr
+    jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
+    access_token_expire_minutes: int = 60
+
+    llm_provider: str | None = None
+    llm_api_key: SecretStr | None = None
+    llm_model: str | None = None
+    llm_timeout: float = 30
+
+    embedding_service_url: str | None = None
+    embedding_model: str | None = None
+    embedding_dimension: int | None = None
+
+    sslcommerz_store_id: str | None = None
+    sslcommerz_store_password: SecretStr | None = None
+    sslcommerz_is_sandbox: bool = True
+    sslcommerz_base_url: str | None = None
+
+    payment_success_url: str | None = None
+    payment_fail_url: str | None = None
+    payment_cancel_url: str | None = None
+    payment_ipn_url: str | None = None
+
+    frontend_url: str | None = None
+
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env == "production"
+
+    @field_validator("database_url")
+    @classmethod
+    def check_database_url(cls, value: SecretStr) -> SecretStr:
+        if not value.get_secret_value().startswith("postgresql+asyncpg://"):
+            raise ValueError("must start with postgresql+asyncpg://")
+        return value
+
+    @field_validator("jwt_secret_key")
+    @classmethod
+    def check_jwt_secret(cls, value: SecretStr) -> SecretStr:
+        if len(value.get_secret_value()) < 32:
+            raise ValueError("must be at least 32 characters long")
+        return value
+
+    @model_validator(mode="after")
+    def check_sslcommerz_url(self) -> Self:
+        # sandbox flag ar URL mile na gele bhul kore live e payment jete pare
+        if self.sslcommerz_base_url:
+            url_is_sandbox = "sandbox" in self.sslcommerz_base_url
+            if url_is_sandbox != self.sslcommerz_is_sandbox:
+                raise ValueError("SSLCOMMERZ_BASE_URL does not match SSLCOMMERZ_IS_SANDBOX")
+        return self
+
+    @model_validator(mode="after")
+    def check_production_settings(self) -> Self:
+        if not self.is_production:
+            return self
+
+        missing = [name.upper() for name in PRODUCTION_REQUIRED_FIELDS if not getattr(self, name)]
+        if missing:
+            raise ValueError(f"missing in production: {', '.join(missing)}")
+        if self.debug:
+            raise ValueError("DEBUG must be false in production")
+        return self
+
+
+def load_settings() -> Settings:
+    try:
+        return Settings()
+    except ValidationError as error:
+        # Only the setting name and reason are shown, never the value.
+        problems = []
+        for item in error.errors():
+            name = ".".join(str(part) for part in item["loc"]).upper() or "SETTINGS"
+            problems.append(f"  - {name}: {item['msg']}")
+        message = "Invalid configuration. Check your .env file:\n" + "\n".join(problems)
+        raise ConfigurationError(message) from None
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return load_settings()
