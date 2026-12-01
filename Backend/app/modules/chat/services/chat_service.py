@@ -23,7 +23,8 @@ class ChatService:
         self.logs = ChatLogRepository(session)
 
     async def reply(self, user: User, request: ChatRequest) -> ChatResponse:
-        system_prompt = build_system_prompt(datetime.now(get_settings().timezone), user.role)
+        now = datetime.now(get_settings().timezone)
+        system_prompt = build_system_prompt(now, user.role, request.message)
         messages = [Message(role=item.role, content=item.content) for item in request.history]
         messages.append(Message(role="user", content=request.message))
 
