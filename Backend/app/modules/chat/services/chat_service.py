@@ -1,4 +1,4 @@
-"""One chat turn: system prompt, previous messages, new question, answer."""
+"""One chat turn: question, tool calls the model asks for, then the final answer."""
 
 from datetime import datetime
 
@@ -6,14 +6,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.integrations.llm.client import LLMClient
-from app.integrations.llm.schemas import Message
+from app.integrations.llm.schemas import LLMReply, Message, ToolResult
 from app.modules.chat.repositories.chat_log_repository import ChatLogRepository
 from app.modules.chat.schemas.chat import ChatRequest
 from app.modules.chat.schemas.reply import ChatResponse
 from app.modules.chat.services.system_prompt import build_system_prompt
+from app.modules.chat.services.tool_executor import ToolExecutor
 from app.modules.users.models import User
 
 NO_ANSWER = "Sorry, I could not prepare an answer. Please ask again."
+MAX_CALLS_PER_ROUND = 5
 
 
 class ChatService:
@@ -28,8 +30,37 @@ class ChatService:
         messages = [Message(role=item.role, content=item.content) for item in request.history]
         messages.append(Message(role="user", content=request.message))
 
-        answer = await self.llm.generate(system_prompt, messages)
+        tools = ToolExecutor(self.session, user)
+        answer = await self._ask_with_tools(system_prompt, messages, tools)
 
-        self.logs.add(user.id, request.message, [])
+        used = list(dict.fromkeys(tools.used))
+        self.logs.add(user.id, request.message, used)
         await self.session.commit()
-        return ChatResponse(answer=answer.text or NO_ANSWER)
+        return ChatResponse(answer=answer.text or NO_ANSWER, tools_used=used)
+
+    async def _ask_with_tools(
+        self, system_prompt: str, messages: list[Message], tools: ToolExecutor
+    ) -> LLMReply:
+        max_rounds = get_settings().chat_max_tool_rounds
+        for round_number in range(max_rounds + 1):
+            reply = await self.llm.generate(system_prompt, messages, tools.specs())
+            # shesh bar eo tool chaile ar chalabo na, loop ta sima te thakbe
+            if not reply.tool_calls or round_number == max_rounds:
+                break
+
+            results = []
+            for position, call in enumerate(reply.tool_calls):
+                if position < MAX_CALLS_PER_ROUND:
+                    result = await tools.execute(call)
+                else:
+                    result = {"error": "Too many tool calls at once"}
+                results.append(ToolResult(call=call, result=result))
+            # LLM er uttorer opekkhay database transaction khola rakhbo na
+            await self.session.commit()
+
+            messages.append(Message(role="assistant", provider_data=reply.provider_data))
+            messages.append(Message(role="tool", tool_results=results))
+
+        if reply.tool_calls:
+            return LLMReply()  # unfinished answer, the caller sends the fallback text
+        return reply

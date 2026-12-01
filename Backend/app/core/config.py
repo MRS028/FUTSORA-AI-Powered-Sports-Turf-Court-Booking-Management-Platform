@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Literal, Self
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import SecretStr, ValidationError, field_validator, model_validator
+from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # .env file ta repository root e thake (Backend folder er ek dhap upore)
@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr | None = None
     llm_model: str | None = None
     llm_timeout: float = 30
+    # ek prosne model koybar tool chaite parbe
+    chat_max_tool_rounds: int = Field(4, ge=3, le=5)
 
     embedding_service_url: str | None = None
     embedding_model: str | None = None

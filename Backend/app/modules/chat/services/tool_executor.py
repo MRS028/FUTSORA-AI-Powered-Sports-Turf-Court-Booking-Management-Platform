@@ -1,0 +1,138 @@
+"""The list of tools and the one place that runs them.
+
+The model only asks for a tool. This code decides whether the current user may use it,
+checks the arguments and runs it.
+"""
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+
+from pydantic import BaseModel, ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import AppError, ForbiddenError, NotFoundError
+from app.integrations.llm.schemas import ToolCall, ToolSpec
+from app.modules.bookings.services.booking_service import is_staff
+from app.modules.chat.schemas import tools as args
+from app.modules.chat.services import booking_tools
+from app.modules.courts.models import SportType
+from app.modules.users.models import User
+
+
+@dataclass(frozen=True)
+class Tool:
+    spec: ToolSpec
+    arguments: type[BaseModel]
+    run: Callable[..., Awaitable[dict]]
+    staff_only: bool = False
+
+
+def _spec(name: str, description: str, properties: dict, required: tuple = ()) -> ToolSpec:
+    # schema hate likhechi, karon Gemini sob JSON schema keyword ney na
+    parameters = {"type": "object", "properties": properties, "required": list(required)}
+    return ToolSpec(name=name, description=description, parameters=parameters)
+
+
+COURT_ID = {"type": "integer", "description": "court_id from find_courts"}
+DAY = {"type": "string", "description": "date as YYYY-MM-DD"}
+DATE_TIME = {"type": "string", "description": "venue local time as YYYY-MM-DDTHH:MM"}
+
+TOOLS = {
+    tool.spec.name: tool
+    for tool in (
+        Tool(
+            _spec(
+                "find_courts",
+                "List the active venues and courts with court_id, sport, opening hours and "
+                "base price. Call this first to get a court_id.",
+                {"sport_type": {"type": "string", "enum": [item.value for item in SportType]}},
+            ),
+            args.FindCourtsArgs,
+            booking_tools.find_courts,
+        ),
+        Tool(
+            _spec(
+                "free_slots",
+                "Free time slots of one court on one day, with the price of each slot. A "
+                "time that is not in the list is not free.",
+                {"court_id": COURT_ID, "day": DAY},
+                ("court_id", "day"),
+            ),
+            args.FreeSlotsArgs,
+            booking_tools.free_slots,
+        ),
+        Tool(
+            _spec(
+                "price_quote",
+                "Total price and advance for booking a court for a time range, including the "
+                "current user's membership discount. This does not create a booking.",
+                {"court_id": COURT_ID, "start_at": DATE_TIME, "end_at": DATE_TIME},
+                ("court_id", "start_at", "end_at"),
+            ),
+            args.PriceQuoteArgs,
+            booking_tools.price_quote,
+        ),
+        Tool(
+            _spec(
+                "booking_status",
+                "Status and payments of the current user's bookings. Call it without "
+                "booking_id to get the latest bookings; do not ask the user for an id first.",
+                {"booking_id": {"type": "integer"}},
+            ),
+            args.BookingStatusArgs,
+            booking_tools.booking_status,
+        ),
+        Tool(
+            _spec(
+                "daily_revenue",
+                "Bookings, money received, refunds and payment methods of one day. Without "
+                "day it uses today.",
+                {"day": DAY},
+            ),
+            args.DailyRevenueArgs,
+            booking_tools.daily_revenue,
+            staff_only=True,
+        ),
+    )
+}
+
+
+class ToolExecutor:
+    def __init__(self, session: AsyncSession, user: User) -> None:
+        self.session = session
+        self.user = user
+        self.used: list[str] = []
+
+    def _allowed(self, tool: Tool) -> bool:
+        return not tool.staff_only or is_staff(self.user)
+
+    def specs(self) -> list[ToolSpec]:
+        # player ke staff er tool dekhaoi hoy na
+        return [tool.spec for tool in TOOLS.values() if self._allowed(tool)]
+
+    async def execute(self, call: ToolCall) -> dict:
+        """Always returns a dict for the model. Errors are told to it, not raised."""
+        tool = TOOLS.get(call.name)
+        # dekhano na holeo model naam bole dite pare, tai ekhaneo role check
+        if tool is None or not self._allowed(tool):
+            return {"error": "This tool is not available"}
+
+        try:
+            arguments = tool.arguments.model_validate(call.arguments)
+        except ValidationError as error:
+            fields = sorted({str(item["loc"][0]) for item in error.errors() if item["loc"]})
+            return {"error": "Invalid arguments", "fields": fields}
+
+        try:
+            result = await tool.run(self.session, self.user, arguments)
+        except (ForbiddenError, NotFoundError) as error:
+            # onno karo booking ache kina setao bola jabe na
+            if call.name == "booking_status":
+                result = {"error": "No such booking found for this user"}
+            else:
+                result = {"error": error.message}
+        except AppError as error:
+            result = {"error": error.message}
+
+        self.used.append(call.name)
+        return result
