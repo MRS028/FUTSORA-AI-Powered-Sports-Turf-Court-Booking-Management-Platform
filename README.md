@@ -4,7 +4,7 @@ AI-powered booking management for sports turfs and courts. Phitron final project
 
 **Status:** authentication, venues, courts, pricing, memberships, booking and payments are
 ready. SSLCommerz is tested against a fake gateway only, **not yet against the sandbox**.
-Reports and AI features are not built yet. See [progress.md](progress.md) for the current state.
+Dashboard APIs are ready. AI features are not built yet. See [progress.md](progress.md) for the current state.
 
 ## Problem
 
@@ -297,6 +297,30 @@ stateDiagram-v2
 
 Not verified against the sandbox: the refund calls, and the public IP registration that
 SSLCommerz requires for live refunds.
+
+## Dashboard and reports
+
+| Path (`GET`) | Who | Content |
+|---|---|---|
+| `/admin/dashboard/overview` | admin | totals, today and month revenue, utilization |
+| `/admin/dashboard/revenue` | admin | gross, refunds, net by date and by court |
+| `/admin/dashboard/bookings` | admin | counts by status and by date |
+| `/admin/dashboard/courts` | admin | usage and net revenue per court |
+| `/admin/dashboard/occupancy` | admin | booked and available hours |
+| `/admin/dashboard/payment-statistics` | admin | payments by status and gateway, refunds |
+| `/admin/dashboard/recent-activities` | admin | latest bookings and payments |
+| `/admin/bookings`, `/admin/payments` | admin | all records with filters |
+| `/reports/daily?date=` | admin, staff | one day: bookings and money |
+
+Ranges use `date_from` and `date_to` (default last 30 days, at most 366).
+
+How the figures are defined:
+
+- **Gross** is money received, by payment date. **Net** is gross minus confirmed refunds, by
+  refund date. Days are counted in the venue time zone.
+- **Utilization** is booked hours divided by opening hours, for active courts. Confirmed,
+  completed and no show bookings count as booked.
+- Opening hours changed in the past are not remembered, so old ranges use today's hours.
 
 ## Demo data
 

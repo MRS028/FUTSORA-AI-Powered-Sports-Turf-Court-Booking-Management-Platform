@@ -211,7 +211,13 @@ Tests are written inside each phase. Phase 13 fills gaps and audits security.
   midnight, so it is split into two rules.
 - Venue, court and price lists are public. Changes are admin only.
 
-## 11. Open decisions
+## 11. Report definitions (Phase 8)
+
+- Revenue follows the money: received on `paid_at`, returned when the refund is confirmed.
+- Occupancy counts business days, so a slot after midnight belongs to the previous day.
+- The AI tools and MCP will call `ReportService`, not their own queries.
+
+## 12. Open decisions
 
 | Question | Working assumption |
 |---|---|

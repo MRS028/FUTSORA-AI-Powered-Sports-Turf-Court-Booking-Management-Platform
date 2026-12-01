@@ -349,6 +349,45 @@ High risk payment accept করার আগে gateway-তে আবার vali
 **Cancel করলে refund নিজে থেকে হয় না কেন?** টাকা ফেরত দেওয়া অপরিবর্তনীয় কাজ, আর venue-র নিয়ম ও
 পরিস্থিতি দেখে সিদ্ধান্ত লাগে। তাই admin নিশ্চিত করে।
 
+## Phase 8: Dashboard ও report
+
+### 1. হিসাব database-এ, Python-এ না
+
+`func.sum`, `func.count`, `group_by` দিয়ে database যোগ করে। সব row এনে loop করলে data বাড়লে ধীর হতো।
+
+### 2. N+1 problem
+
+১০টা booking দেখিয়ে প্রতিটার customer-এর নাম আলাদা query করলে ১১টা query হয়। `join` দিয়ে এক query-তে আনি।
+
+### 3. Time zone দিয়ে দিন গোনা
+
+রাত 12:30 (ঢাকা) UTC-তে আগের দিন। তাই `func.timezone('Asia/Dhaka', paid_at)` দিয়ে date বের করি।
+Test-এ ঠিক এই case রাখা আছে।
+
+### 4. Gross, refund, net
+
+- Gross: যে টাকা এসেছে।
+- Refund: যা ফেরত গেছে (শুধু নিশ্চিত হওয়া)।
+- Net = gross − refund।
+
+### 5. Utilization
+
+`booked minutes / available minutes × 100`। Cancel হওয়া আর pending booking গোনা হয় না।
+
+### 6. চার্টে ফাঁকা দিন
+
+যে দিনে আয় নেই সেটাও `0.00` হিসেবে পাঠাই, নাহলে frontend-এর graph-এ দিন বাদ পড়ত।
+
+### 7. Role অনুযায়ী
+
+Admin পুরো dashboard দেখে, staff শুধু দৈনিক report। Frontend-এ button লুকানো security না, backend-এই
+আটকাতে হয়।
+
+### Viva-র জন্য প্রশ্ন
+
+**Report service আলাদা কেন?** পরে AI tool আর MCP একই `ReportService` ব্যবহার করবে, তাই হিসাব এক
+জায়গায় থাকে এবং তিন জায়গায় তিন রকম উত্তর আসে না।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।
