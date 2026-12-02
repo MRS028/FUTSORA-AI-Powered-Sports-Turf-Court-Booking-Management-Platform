@@ -50,7 +50,7 @@ Start PostgreSQL (with pgvector) and the embedding service. The first start down
 embedding image (about 1 GB) and the model, so it takes a few minutes; later starts are fast:
 
 ```powershell
-docker compose up -d --wait
+docker compose up -d --wait db embedding
 ```
 
 Then install the dependencies:
@@ -88,7 +88,7 @@ uv run --directory Backend uvicorn app.main:app --reload
 Open the repository folder in VS Code. With Docker Desktop running:
 
 ```powershell
-docker compose up -d --wait
+docker compose up -d --wait db embedding
 ```
 
 ```powershell
@@ -98,8 +98,63 @@ uv run --directory Backend uvicorn app.main:app --reload
 Stop the API with `Ctrl+C` and the database with `docker compose stop`. For code
 completion, choose `Backend/.venv/Scripts/python.exe` with "Python: Select Interpreter".
 
-Docker Compose runs the database and the embedding service. The API itself still runs with
-`uv` for now; it is added to Compose in the Docker phase.
+For daily development Compose runs only the database and the embedding service, and the
+API runs with `uv` (auto reload). To run the API in Docker too, see the next section.
+
+## Run everything in Docker
+
+One command starts PostgreSQL (pgvector), the embedding service and the API.
+
+From a fresh clone:
+
+```powershell
+copy .env.example .env
+```
+
+Fill in `.env`: `POSTGRES_PASSWORD`, `JWT_SECRET_KEY` (32+ characters), `DATABASE_URL`
+and `TEST_DATABASE_URL` as in [Local setup](#local-setup). Use only letters and digits in the
+database password, because Compose builds the container's `DATABASE_URL` from it. Then:
+
+```powershell
+docker compose up --build -d --wait
+```
+
+The API is at <http://127.0.0.1:8000> (`API_PORT` changes the port). The first start downloads
+the embedding image and model, so it takes a few minutes. Then load the data once:
+
+```powershell
+docker compose exec backend python -m scripts.seed
+docker compose exec backend python -m scripts.ingest
+```
+
+Create your own admin the same way as in [First admin](#first-admin), with
+`docker compose exec backend python -m scripts.create_admin ...`.
+
+How it is built:
+
+- [Backend/Dockerfile](Backend/Dockerfile): `python:3.12-slim`, `uv sync --frozen --no-dev`
+  (exact versions from `uv.lock`), runs as a **non-root** user, one uvicorn worker with
+  `--proxy-headers`. Image size is about 700 MB.
+- [.dockerignore](.dockerignore) keeps `.env`, `.git`, tests and caches out of the image.
+  Secrets are passed as environment variables when the container starts, never baked in.
+- The container applies `alembic upgrade head` on every start
+  ([docker-entrypoint.sh](Backend/docker-entrypoint.sh)); set `RUN_MIGRATIONS=false` to skip.
+- `backend` starts only when `db` and `embedding` are **healthy** (`depends_on`).
+  The image's own healthcheck calls `/api/v1/health/ready`, which also checks the database.
+- Inside Compose the services are reached by name, so Compose sets `DATABASE_URL` (host `db`)
+  and `EMBEDDING_SERVICE_URL` (`http://embedding:80`) itself; the other values come from `.env`.
+- All services use `restart: unless-stopped`. Data lives in the volumes `postgres_data` and
+  `embedding_cache`; `docker compose down` keeps them, `docker compose down -v` deletes them.
+- Only 127.0.0.1 is published. A real deployment puts a reverse proxy with HTTPS in front,
+  sets `APP_ENV=production` (all production variables become mandatory and HSTS is sent) and
+  lists the domain in `MCP_ALLOWED_HOSTS`.
+
+**Tested:** a copy of the repository without `.env` was started with
+`docker compose up --build`, using a new `.env` made from `.env.example`. All three services
+became healthy, three migrations ran, seed and ingest worked inside the container (32 chunks,
+embedding service reached by name), login and the admin dashboard answered, `/mcp` answered, the
+process runs as user `app`, and the image holds no `.env` and no tests. **Not tested:** a real
+cloud deployment, HTTPS, and chat with a real LLM key inside the container.
 
 ## Authentication
 

@@ -183,6 +183,17 @@ flowchart LR
   there is one implementation of free slots, quotes and the daily report. The route is added
   to the FastAPI app as `/mcp`; mounting it would redirect `/mcp` to `/mcp/`.
 
+## 7b. Docker (Phase 14)
+
+- Compose runs `db`, `embedding` and `backend`. `backend` waits for both to be healthy.
+- The build context is the repository root, because the image also holds `knowledge/`
+  (`scripts/ingest.py` looks for `../knowledge`, so the image mirrors the repository layout
+  under `/srv`).
+- Compose overrides `DATABASE_URL` and `EMBEDDING_SERVICE_URL` with service names; everything
+  else is read from `.env` at start time, not at build time.
+- The entrypoint runs migrations, then `exec`s uvicorn (single worker: the rate limiter is
+  in memory).
+
 ## 8. Roadmap
 
 | Phase | Content |

@@ -649,6 +649,50 @@ Path-এ `99999999999999999999` (int32-এর বাইরে) বা query-ত�
 **Token-এ role রাখো না কেন?** Token চুরি বা বদলালে role বদলে যেত; database থেকে নিলে admin role সরালেই
 সঙ্গে সঙ্গে কার্যকর হয়।
 
+## Phase 14: Docker দিয়ে পুরো সিস্টেম
+
+### 1. Image আর container
+
+- **Image** = রান্নার রেসিপি + সব উপকরণ (প্রোগ্রাম, library)। **Container** = সেই রেসিপিতে চলমান রান্না।
+- `Dockerfile` হলো image বানানোর ধাপ। `docker compose` কয়েকটা container একসাথে জুড়ে চালায়।
+
+### 2. Dockerfile-এ যা করেছি আর কেন
+
+- `COPY pyproject.toml uv.lock` আগে, কোড পরে। নির্ভরতা না বদলালে Docker পুরোনো layer cache থেকে নেয়,
+  তাই কোড বদলালে rebuild দ্রুত।
+- `uv sync --frozen`: `uv.lock`-এর হুবহু version, নতুন কিছু তুলবে না।
+- **non-root user:** কেউ app-এ ঢুকে পড়লেও container-এর root অধিকার পাবে না।
+- `.dockerignore`: `.env` image-এ ঢুকলে যে image পায় সে-ই আমাদের secret পেত। তাই বাদ।
+  Secret আসে container চালুর সময় environment variable হিসেবে।
+- **HEALTHCHECK:** Docker নিজে জানে app সুস্থ কিনা (`/health/ready` DB-ও দেখে)।
+
+### 3. কে আগে চালু হবে: depends_on + healthy
+
+শুধু `depends_on` লিখলে DB container *চালু* হলেই API চালু হয়, কিন্তু DB তখনো তৈরি নয়। তাই
+`condition: service_healthy` দিয়েছি: DB আর embedding **সুস্থ** হলে তবেই backend।
+
+### 4. Container-এর ভেতরে `127.0.0.1` মানে নিজেই
+
+Container থেকে `127.0.0.1` মানে ওই container। অন্য container-কে ডাকতে **service-এর নাম** (`db`,
+`embedding`)। তাই Compose-এ `DATABASE_URL` আর `EMBEDDING_SERVICE_URL` নতুন করে বসিয়েছি।
+
+### 5. Migration চালু হওয়ার সময় (entrypoint)
+
+প্রতিবার চালুর আগে `alembic upgrade head`। নতুন পরিবেশে টেবিল নিজে তৈরি হয়; আগেই হয়ে থাকলে কিছু করে না
+(idempotent)।
+
+### 6. যা মেপে দেখলাম
+
+`.env` ছাড়া একটা পরিষ্কার কপিতে `docker compose up --build` চালিয়ে দেখেছি: তিনটা service healthy,
+migration, seed, ingest, login, dashboard, MCP সব কাজ করেছে। Image-এ `.env` বা tests নেই।
+**একটা ভুলও ধরা পড়ল:** পরীক্ষার `.env`-এ আলাদা port বসানোর সময় `EMBEDDING_PORT` লাইন
+`.env.example`-এ না থাকায় বদলায়নি, port সংঘর্ষ হলো। তাই পরীক্ষা না করে "চলে" বলা যায় না।
+
+### Viva-র জন্য প্রশ্ন
+
+**Docker কেন?** "আমার কম্পিউটারে চলে"-র সমস্যা মেটায়: একই image যেকোনো জায়গায় একই চলে।
+**একাধিক worker কেন না?** Rate limiter memory-তে; একাধিক worker হলে প্রত্যেকের আলাদা গণনা, Redis লাগত।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।
