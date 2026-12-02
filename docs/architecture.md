@@ -166,11 +166,13 @@ flowchart LR
 - The LLM client is an interface, so the provider is chosen by configuration.
 - Tools are read-only, run as the current user, and the loop is capped (3 to 5).
 - Built tools: `find_courts`, `free_slots`, `price_quote`, `booking_status`,
-  `daily_revenue`. `search_knowledge` comes with RAG. `find_courts` was added so the
-  model never has to guess a `court_id`.
+  `search_knowledge` (RAG), `daily_revenue`. `find_courts` was added so the model never has
+  to guess a `court_id`.
 - RAG: embed the question, cosine search, keep 3 to 5 chunks above a threshold,
   answer with sources, or say the information was not found.
-- Embedding model: `intfloat/multilingual-e5-small`. The vector column is 384 wide, with
+- Embedding model: `intfloat/multilingual-e5-small`, served by the `embedding` Compose
+  service (text-embeddings-inference). The client adds the `query:` / `passage:` prefixes
+  e5 needs. The vector column is 384 wide, with
   an HNSW cosine index. Another model size needs a new migration.
 - MCP tools call the same services as the REST API. HTTP uses a bearer token.
 

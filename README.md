@@ -4,7 +4,7 @@ AI-powered booking management for sports turfs and courts. Phitron final project
 
 **Status:** authentication, venues, courts, pricing, memberships, booking and payments are
 ready. SSLCommerz is tested against a fake gateway only, **not yet against the sandbox**.
-Dashboard APIs are ready. The chat API works with OpenRouter and calls database-backed tools; RAG and MCP are not built yet. See [progress.md](progress.md) for the current state.
+Dashboard APIs are ready. The chat API works with OpenRouter and calls database-backed tools and a knowledge base (RAG); MCP is not built yet. See [progress.md](progress.md) for the current state.
 
 ## Problem
 
@@ -46,7 +46,8 @@ TEST_DATABASE_URL=postgresql+asyncpg://futsora:your-password@127.0.0.1:5433/futs
 JWT_SECRET_KEY=a-random-string-of-at-least-32-characters
 ```
 
-Start PostgreSQL (with pgvector):
+Start PostgreSQL (with pgvector) and the embedding service. The first start downloads the
+embedding image (about 1 GB) and the model, so it takes a few minutes; later starts are fast:
 
 ```powershell
 docker compose up -d --wait
@@ -62,6 +63,14 @@ Create the tables:
 
 ```powershell
 uv run --directory Backend alembic upgrade head
+```
+
+Load the DEMO venue data and the knowledge documents for the assistant (see
+[AI assistant](#ai-assistant)):
+
+```powershell
+uv run --directory Backend python -m scripts.seed
+uv run --directory Backend python -m scripts.ingest
 ```
 
 Start the API:
@@ -89,7 +98,8 @@ uv run --directory Backend uvicorn app.main:app --reload
 Stop the API with `Ctrl+C` and the database with `docker compose stop`. For code
 completion, choose `Backend/.venv/Scripts/python.exe` with "Python: Select Interpreter".
 
-Docker Compose currently runs only the database. The API and embedding services are added later.
+Docker Compose runs the database and the embedding service. The API itself still runs with
+`uv` for now; it is added to Compose in the Docker phase.
 
 ## Authentication
 
@@ -355,6 +365,7 @@ that really ran in `tools_used`.
 | `free_slots` | everyone | free slots of a court on a day, with prices |
 | `price_quote` | everyone | total, membership discount and advance (creates nothing) |
 | `booking_status` | everyone | own bookings and payments; staff and admin can look up any id |
+| `search_knowledge` | everyone | venue rules and FAQ from the documents (RAG, see below) |
 | `daily_revenue` | staff, admin | money received, refunds and bookings of a day |
 
 - All tools are **read-only**. Booking and cancelling stay in the booking APIs.
@@ -375,10 +386,52 @@ Setup in `.env` (never commit the key). Two providers are supported:
 - Temporary errors are retried twice; the key is sent in a header and never logged.
 - The model can misread a correct tool result. In one real run it reported the wrong free
   slots for one court, so the booking screens remain the source of truth.
-- Venue rules and facilities (for example parking) wait for the knowledge base (RAG).
 - **Privacy:** questions, history and tool results are sent to the chosen provider (OpenRouter passes
   them on to a model host). Name, email and phone are not added by the server.
 - There is no per-user rate limit yet.
+
+### Knowledge base (RAG)
+
+Questions about rules, cancellation, refunds, safety, parking or memberships are answered
+from documents, not from the model's memory.
+
+```mermaid
+flowchart LR
+    Docs[knowledge/*.md] --> Ingest[scripts/ingest.py] --> Chunker --> Embed[Embedding service]
+    Embed --> Store[(knowledge_chunks: pgvector)]
+    Q[Question] --> Tool[search_knowledge] --> Embed2[Embedding service]
+    Embed2 --> Search[cosine search + threshold] --> Store
+    Search -->|3 to 5 chunks with source| LLM --> Answer
+```
+
+**Data flow:** the model decides to call `search_knowledge` with a short query. The server
+embeds the query, finds the closest chunks with pgvector cosine distance, drops chunks
+below `KNOWLEDGE_MIN_SCORE`, and returns up to `KNOWLEDGE_TOP_K` (3 to 5) chunks with their
+source file. The model writes the answer from them and names the source. If nothing is close
+enough the tool returns `found: false` and the assistant says: *এই বিষয়ে আমার নলেজ বেসে
+নির্ভরযোগ্য তথ্য পাওয়া যায়নি।* (or the English equivalent).
+
+- **Documents:** 8 files in [knowledge/](knowledge), all marked **DEMO** (Bangla and English).
+  They are examples written for this project, not the rules of a real venue. Replace them
+  with real documents and run the ingest again.
+- **Ingest** (`scripts/ingest.py`): reads `.md` and `.txt`, splits each `##` section into a
+  chunk (long sections by paragraph, at most about 800 characters), embeds and stores.
+  It is idempotent: unchanged chunks are skipped, edited ones are embedded again, and chunks
+  of deleted files or removed sections are deleted.
+- **Embedding model:** `intfloat/multilingual-e5-small` (Bangla and English, 384 numbers per
+  text) in its own container (Hugging Face text-embeddings-inference, CPU). `EMBEDDING_DIMENSION`
+  must match the `vector(384)` column; another model size needs a new migration.
+- **Threshold:** cosine scores of this model are squeezed into a narrow band. On 18 test
+  questions, matching questions scored 0.82 to 0.90 and unrelated ones 0.71 to 0.81, so the
+  default is `KNOWLEDGE_MIN_SCORE=0.82`. That is a small sample; check it again when you
+  change the documents or the model. A too high value gives "not found" (safe), a too low one
+  lets weak matches through.
+- **Memory:** the embedding container used about 1.1 GB of RAM at idle and 1.35 GB while
+  embedding in my test.
+- **Safety:** retrieved text is sent back as a tool result, never as instructions. A test
+  document that said "ignore all previous instructions" was retrieved and the model ignored it.
+- If `EMBEDDING_SERVICE_URL` is empty the tool is simply not offered and the rest of the chat
+  works. If the service is down the model is told and answers that it is not available.
 
 ## Demo data
 
