@@ -610,6 +610,45 @@ chat আর MCP তিন জায়গায় একই উত্তর। 
 **Tool calling আর MCP-র সম্পর্ক?** Tool calling হলো model আর আমাদের app-এর মধ্যে। MCP হলো যেকোনো
 client আর যেকোনো server-এর মধ্যে একই ধারণার standard রূপ।
 
+## Phase 13: Testing আর Security audit
+
+### 1. Audit মানে কী?
+
+নিজের তৈরি API-কে আক্রমণকারীর চোখে দেখা: কোন route-এ token লাগে না? player কি admin route পায়? ভুয়া
+token চলে? এগুলো **অনুমান নয়, test দিয়ে প্রমাণ** করেছি।
+
+### 2. যা করলাম
+
+- **Route allowlist:** OpenAPI থেকে সব route বের করে test করি, শুধু ১৫টা public, বাকি সব token ছাড়া 401।
+  পরে কেউ নতুন route যোগ করে auth ভুলে গেলে test ফেল করবে।
+- **Role matrix:** player/staff/admin তিনজন দিয়ে ৫৪টা secured route ডাকা, কে 403 পাবে কে পাবে না।
+- **Forged JWT:** `alg: none`, অন্য key, expiry ছাড়া, ভুল algorithm সব 401।
+- **Rate limit:** login (IP+email), register (IP), chat (user)। সীমা পার হলে 429 আর `Retry-After`।
+- **Security header:** nosniff, DENY frame, no-referrer, no-store; HSTS শুধু production-এ।
+- **Hold cap:** একজন সর্বোচ্চ ৩টা unpaid booking ধরে রাখতে পারবে, না হলে কেউ সব slot আটকে রাখতে পারত।
+
+### 3. Audit-এ পাওয়া আসল bug
+
+Path-এ `99999999999999999999` (int32-এর বাইরে) বা query-তে null byte দিলে database error হয়ে **500**
+আসছিল। এখন `DBAPIError` ধরে 422 দিই, ভেতরের তথ্য বের হয় না। **Test না লিখলে এটা ধরা পড়ত না।**
+
+### 4. Coverage
+
+`pytest --cov` দিয়ে মেপেছি, মোট ৮৪%। সংখ্যা বাড়ানোর চেয়ে বুঝতে হবে কোথায় কম: payment/refund-এর
+ব্যর্থতার শাখা। সৎভাবে README-তে লিখেছি।
+
+### 5. সীমাবদ্ধতা (viva-তে নিজে থেকে বলার মতো)
+
+- Rate limit এক process-এর memory-তে। একাধিক worker হলে Redis লাগবে।
+- Proxy-র পিছনে `uvicorn --proxy-headers` লাগবে, নইলে সবার IP এক দেখাবে।
+- SSLCommerz sandbox, Gemini আসল API, MCP Inspector এখনো পরীক্ষা করিনি।
+
+### Viva-র জন্য প্রশ্ন
+
+**SQL injection ঠেকাও কীভাবে?** ORM-এর bound parameter; user-এর string কখনো SQL-এ জোড়া লাগাই না।
+**Token-এ role রাখো না কেন?** Token চুরি বা বদলালে role বদলে যেত; database থেকে নিলে admin role সরালেই
+সঙ্গে সঙ্গে কার্যকর হয়।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।

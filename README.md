@@ -577,6 +577,47 @@ uv run --directory Backend ruff check .
 uv run --directory Backend mypy app
 ```
 
+## Security and testing audit
+
+What was checked and what the API does about it:
+
+| Risk | What the API does | Test |
+|---|---|---|
+| Missing, expired or forged JWT | 401; `alg: none`, other key, no `exp`, text `sub` and wrong algorithm are refused | `test_api_security.py` |
+| Role from the token | Ignored; the role is always loaded from the database | same |
+| Unprotected route | Every route outside a 15-route public allowlist must return 401 without a token | same |
+| Player calls staff/admin route | 403 (role matrix over all 54 secured routes) | same |
+| Reading another user's data | 404 for other players' bookings, payments and refunds | booking, payment and refund tests |
+| Price, status or owner set by the client | Not accepted; the server computes them | same |
+| Fake success callback, repeated callback, changed amount | Payment is confirmed only by server-side validation with the gateway; amounts are compared | payment tests |
+| Refund by a player | 403 | refund tests |
+| SQL injection | SQLAlchemy bound parameters; injection strings in filters and path ids return normal 4xx | same |
+| Out-of-range ids, null bytes | 422 instead of a database error (found by the audit and fixed) | same |
+| Password guessing | 10 failed or successful logins per IP and email per 5 minutes, then 429 | same |
+| Registration spam | 10 per IP per hour | same |
+| LLM cost abuse | 20 chat messages per user per minute | same |
+| Hoarding slots | A player can hold at most 3 unpaid bookings (`MAX_PENDING_BOOKINGS`); staff are exempt | same |
+| Browser attacks | `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Cache-Control: no-store`; HSTS in production; `/docs` hidden in production; CORS only for `FRONTEND_URL` | same |
+| Secrets in logs | Passwords and tokens never appear in log output | same |
+
+Tools run on the code: Ruff, MyPy (on `app` and `scripts`), `bandit` (no medium or high
+findings; the low ones are `assert` lines used only for type narrowing) and `pip-audit`
+(no known vulnerable dependency). No secret is in the tracked files or the Git history.
+
+Measured: 351 tests pass; line coverage of `app` and `scripts` is **84%** (`pytest --cov=app
+--cov=scripts`). The weakest parts are the payment and refund services, whose failure
+branches against the real gateway are covered only by mocks.
+
+**Known limits**
+
+- Rate limits live in the memory of one process. With several workers or servers each has its
+  own counters; use a shared store such as Redis then. Behind a proxy start uvicorn with
+  `--proxy-headers` so the client address is the real one. `/mcp` has no rate limit yet.
+- No CAPTCHA and no account lock after many failed logins; only the rate limit.
+- **Not verified:** the SSLCommerz sandbox (needs store credentials), sandbox refunds, the IPN
+  call (needs a public URL), the Gemini client against the real Gemini API, MCP Inspector and
+  Claude Desktop.
+
 ## Error format
 
 ```json

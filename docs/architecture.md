@@ -175,6 +175,10 @@ flowchart LR
   e5 needs. The vector column is 384 wide, with
   an HNSW cosine index. Another model size needs a new migration.
 - MCP tools call the same services as the REST API. HTTP uses a bearer token.
+- Security (Phase 13): `core/rate_limit.py` is an in-memory limiter used by the login,
+  register and chat controllers; `core/security_headers.py` is a plain ASGI middleware, so
+  it also covers `/mcp` and streaming. `DBAPIError` data errors become 422 in
+  `exception_handlers.py`. A pending-hold cap is checked in `BookingService`.
 - MCP (`app/mcp_server`) wraps the same functions as the chat tools (`booking_tools`), so
   there is one implementation of free slots, quotes and the daily report. The route is added
   to the FastAPI app as `/mcp`; mounting it would redirect `/mcp` to `/mcp/`.
