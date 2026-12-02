@@ -5,6 +5,7 @@ from datetime import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.integrations.embeddings.client import EmbeddingClient
 from app.integrations.llm.client import LLMClient
 from app.integrations.llm.schemas import LLMReply, Message, ToolResult
 from app.modules.chat.repositories.chat_log_repository import ChatLogRepository
@@ -19,9 +20,12 @@ MAX_CALLS_PER_ROUND = 5
 
 
 class ChatService:
-    def __init__(self, session: AsyncSession, llm: LLMClient) -> None:
+    def __init__(
+        self, session: AsyncSession, llm: LLMClient, embedder: EmbeddingClient | None = None
+    ) -> None:
         self.session = session
         self.llm = llm
+        self.embedder = embedder
         self.logs = ChatLogRepository(session)
 
     async def reply(self, user: User, request: ChatRequest) -> ChatResponse:
@@ -30,7 +34,7 @@ class ChatService:
         messages = [Message(role=item.role, content=item.content) for item in request.history]
         messages.append(Message(role="user", content=request.message))
 
-        tools = ToolExecutor(self.session, user)
+        tools = ToolExecutor(self.session, user, self.embedder)
         answer = await self._ask_with_tools(system_prompt, messages, tools)
 
         used = list(dict.fromkeys(tools.used))

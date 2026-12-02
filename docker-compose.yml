@@ -20,5 +20,34 @@ services:
       timeout: 5s
       retries: 10
 
+  embedding:
+    # turns text into vectors for the knowledge base (RAG). Runs on CPU, no GPU needed.
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10
+    restart: unless-stopped
+    command:
+      - "--model-id"
+      - "${EMBEDDING_MODEL:-intfloat/multilingual-e5-small}"
+      - "--port"
+      - "80"
+      # small limits keep memory low; this is a tiny model with short documents
+      - "--tokenization-workers"
+      - "2"
+      - "--max-batch-tokens"
+      - "4096"
+      - "--max-concurrent-requests"
+      - "16"
+    ports:
+      - "127.0.0.1:${EMBEDDING_PORT:-8081}:80"
+    volumes:
+      # the model is downloaded once and kept here
+      - embedding_cache:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:80/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
 volumes:
   postgres_data:
+  embedding_cache:

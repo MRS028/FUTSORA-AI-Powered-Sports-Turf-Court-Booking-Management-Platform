@@ -69,6 +69,9 @@ class Settings(BaseSettings):
     embedding_service_url: str | None = None
     embedding_model: str | None = None
     embedding_dimension: int | None = None
+    # chunk er cosine score eita er niche hole answer hishebe dhori na
+    knowledge_min_score: float = Field(0.82, ge=0, le=1)
+    knowledge_top_k: int = Field(4, ge=3, le=5)
 
     sslcommerz_store_id: str | None = None
     sslcommerz_store_password: SecretStr | None = None

@@ -11,10 +11,11 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppError, ForbiddenError, NotFoundError
+from app.integrations.embeddings.client import EmbeddingClient
 from app.integrations.llm.schemas import ToolCall, ToolSpec
 from app.modules.bookings.services.booking_service import is_staff
 from app.modules.chat.schemas import tools as args
-from app.modules.chat.services import booking_tools
+from app.modules.chat.services import booking_tools, knowledge_tool
 from app.modules.courts.models import SportType
 from app.modules.users.models import User
 
@@ -25,6 +26,7 @@ class Tool:
     arguments: type[BaseModel]
     run: Callable[..., Awaitable[dict]]
     staff_only: bool = False
+    needs_embedder: bool = False  # RAG tool chalate embedding service lage
 
 
 def _spec(name: str, description: str, properties: dict, required: tuple = ()) -> ToolSpec:
@@ -84,6 +86,19 @@ TOOLS = {
         ),
         Tool(
             _spec(
+                "search_knowledge",
+                "Search the venue rules and FAQ documents: booking, advance payment, "
+                "cancellation, refunds, safety, parking and facilities, memberships. "
+                "Write the query in the language of the question.",
+                {"query": {"type": "string", "description": "what the user wants to know"}},
+                ("query",),
+            ),
+            args.SearchKnowledgeArgs,
+            knowledge_tool.search_knowledge,
+            needs_embedder=True,
+        ),
+        Tool(
+            _spec(
                 "daily_revenue",
                 "Bookings, money received, refunds and payment methods of one day. Without "
                 "day it uses today.",
@@ -98,12 +113,17 @@ TOOLS = {
 
 
 class ToolExecutor:
-    def __init__(self, session: AsyncSession, user: User) -> None:
+    def __init__(
+        self, session: AsyncSession, user: User, embedder: EmbeddingClient | None = None
+    ) -> None:
         self.session = session
         self.user = user
+        self.embedder = embedder
         self.used: list[str] = []
 
     def _allowed(self, tool: Tool) -> bool:
+        if tool.needs_embedder and self.embedder is None:
+            return False  # knowledge base set kora nai
         return not tool.staff_only or is_staff(self.user)
 
     def specs(self) -> list[ToolSpec]:
@@ -124,7 +144,10 @@ class ToolExecutor:
             return {"error": "Invalid arguments", "fields": fields}
 
         try:
-            result = await tool.run(self.session, self.user, arguments)
+            if tool.needs_embedder:
+                result = await tool.run(self.session, self.user, arguments, self.embedder)
+            else:
+                result = await tool.run(self.session, self.user, arguments)
         except (ForbiddenError, NotFoundError) as error:
             # onno karo booking ache kina setao bola jabe na
             if call.name == "booking_status":

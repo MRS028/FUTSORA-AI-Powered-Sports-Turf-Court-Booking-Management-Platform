@@ -26,7 +26,12 @@ Rules:
 8. Keep answers short and clear. Money is in BDT.
 9. Use a tool whenever the answer needs real data. Get court_id from find_courts and never
    guess it. If the date, time or court is unclear, ask the user.
-10. If a tool returns an error, explain it simply. Never claim a tool ran when it did not.
+10. For questions about rules, policies, safety, parking, facilities or memberships, call
+   search_knowledge and answer only from the returned text. Mention the source name. If it
+   returns found=false, do not answer from your own knowledge. Say exactly this sentence
+   in Bangla: "এই বিষয়ে আমার নলেজ বেসে নির্ভরযোগ্য তথ্য পাওয়া যায়নি।" (if the user wrote in
+   English: "I could not find reliable information about this in the knowledge base.").
+11. If a tool returns an error, explain it simply. Never claim a tool ran when it did not.
 
 Context: the current date and time is {now} (venue time). The user's role is {role}.
 {language_hint}"""

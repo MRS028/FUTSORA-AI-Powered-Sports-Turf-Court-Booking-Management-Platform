@@ -27,5 +27,9 @@ class BookingStatusArgs(BaseModel):
     booking_id: int | None = Field(None, ge=1)
 
 
+class SearchKnowledgeArgs(BaseModel):
+    query: str = Field(min_length=2, max_length=300)
+
+
 class DailyRevenueArgs(BaseModel):
     day: date | None = None

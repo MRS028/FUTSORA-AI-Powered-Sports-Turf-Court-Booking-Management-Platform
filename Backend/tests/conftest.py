@@ -30,8 +30,12 @@ TEST_PASSWORD = "test-password-123"
 @pytest.fixture
 def app():
     from app.main import create_app
+    from app.modules.chat.dependencies import get_embedding_client
 
-    return create_app()
+    app = create_app()
+    # test kokhono asol embedding service e jay na, jei test lage se nijer fake dey
+    app.dependency_overrides[get_embedding_client] = lambda: None
+    return app
 
 
 @pytest.fixture
