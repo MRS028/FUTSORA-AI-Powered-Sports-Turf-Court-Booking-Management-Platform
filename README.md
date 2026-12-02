@@ -4,7 +4,7 @@ AI-powered booking management for sports turfs and courts. Phitron final project
 
 **Status:** authentication, venues, courts, pricing, memberships, booking and payments are
 ready. SSLCommerz is tested against a fake gateway only, **not yet against the sandbox**.
-Dashboard APIs are ready. The chat API works with OpenRouter and calls database-backed tools and a knowledge base (RAG); MCP is not built yet. See [progress.md](progress.md) for the current state.
+Dashboard APIs are ready. The chat API works with OpenRouter and calls database-backed tools and a knowledge base (RAG). An MCP server (HTTP and stdio) is built. See [progress.md](progress.md) for the current state.
 
 ## Problem
 
@@ -432,6 +432,81 @@ enough the tool returns `found: false` and the assistant says: *এই বিষ
   document that said "ignore all previous instructions" was retrieved and the model ignored it.
 - If `EMBEDDING_SERVICE_URL` is empty the tool is simply not offered and the rest of the chat
   works. If the service is down the model is told and answers that it is not available.
+
+## MCP server
+
+[Model Context Protocol](https://modelcontextprotocol.io) lets other AI clients (Claude
+Desktop, an IDE, an agent) use FUTSORA. It is built with the official Python SDK (`mcp` 2.x)
+and calls the **same functions as the chat assistant**, so prices and free slots match the
+REST API.
+
+| Kind | Name | Who | What |
+|---|---|---|---|
+| Tool | `find_free_slots(court_id, day)` | everyone | free slots with prices |
+| Tool | `get_price_quote(court_id, start_at, end_at)` | everyone (a token adds the member discount) | total and advance |
+| Tool | `daily_report(day?)` | staff, admin | bookings, revenue, refunds, payment methods |
+| Resource | `futsora://venues` | everyone | venues, courts and ids |
+| Prompt | `daily_ops_brief(day?)` | everyone | asks the model to write the daily brief using `daily_report` |
+
+All tools are **read-only**; booking and cancelling stay in the REST API.
+
+```mermaid
+flowchart LR
+    Client[MCP client] -->|HTTP /mcp or stdio| MCP[MCP server]
+    MCP --> Auth[token check] --> Shared[shared tool functions] --> Services --> PG[(PostgreSQL)]
+```
+
+**Data flow:** the client sends a JSON-RPC call. The server reads the caller's JWT, loads the
+user and role from the database, validates the arguments, calls the shared function (the
+same one the chat assistant uses) and returns the result. A tool error returns a short
+message; stack traces and database errors never leave the server.
+
+### HTTP
+
+The server runs inside the API at `POST /mcp` (outside `/api/v1`, as clients expect).
+
+```powershell
+uv run --directory Backend uvicorn app.main:app
+```
+
+- No token: public tools only. A token (`Authorization: Bearer <access token>` from
+  `POST /api/v1/auth/login`) is needed for `daily_report` and gives the member discount.
+- A **wrong** token is refused even for public tools, so a typo is never silent.
+- Deployed behind a domain, list it in `MCP_ALLOWED_HOSTS` (JSON list, for example
+  `["api.example.com"]`); by default only localhost is accepted (DNS rebinding protection).
+
+### stdio
+
+For clients that start the server as a program:
+
+```powershell
+uv run --directory Backend python -m app.mcp_server
+```
+
+stdio has no headers, so put the access token of a staff or admin user in `MCP_ACCESS_TOKEN`
+(environment or `.env`) to use `daily_report`. Without it only the public tools work.
+The token expires like every access token (`ACCESS_TOKEN_EXPIRE_MINUTES`).
+
+Example client configuration (Claude Desktop style):
+
+```json
+{
+  "mcpServers": {
+    "futsora": {
+      "command": "uv",
+      "args": ["run", "--directory", "G:/path/to/repo/Backend", "python", "-m", "app.mcp_server"],
+      "env": { "MCP_ACCESS_TOKEN": "<staff or admin token>" }
+    }
+  }
+}
+```
+
+### How it was tested
+
+With the official MCP Python client, which is what MCP Inspector also speaks: list tools,
+resources and prompts, call every tool over HTTP (anonymous, player, staff, admin, wrong
+token) and over stdio (with and without a token). The automated tests cover the same.
+MCP Inspector and Claude Desktop themselves were **not** tried.
 
 ## Demo data
 

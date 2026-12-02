@@ -563,6 +563,53 @@ RAG-তে document বদলে ingest চালালেই উত্তর �
 **Vector search ভুল chunk আনলে?** Threshold, top-k আর prompt-এর নিয়ম ("শুধু এই text থেকে বলো")
 মিলে ঝুঁকি কমায়, কিন্তু শূন্য করে না।
 
+## Phase 12: MCP (Model Context Protocol)
+
+### 1. MCP কী?
+
+AI client (Claude Desktop, IDE, অন্য agent) আর আমাদের system-এর মধ্যে একটা **সবার জন্য এক নিয়মের
+সংযোগ**। আমরা tool, resource আর prompt "ঘোষণা" করি, যেকোনো MCP client সেগুলো খুঁজে ব্যবহার করতে পারে।
+Phase 10-এ tool শুধু আমাদের chat-এর ভেতরে ছিল, MCP-তে বাইরের client-ও পায়।
+
+- **Tool:** কাজ চালায় (`find_free_slots`)। Model ডাকে।
+- **Resource:** পড়ার মতো data (`futsora://venues`), application client-কে দেয়।
+- **Prompt:** তৈরি করা প্রশ্নের ছাঁচ (`daily_ops_brief`), user বেছে নেয়।
+
+### 2. দুইটা transport
+
+- **HTTP `/mcp`:** server চলছে, client নেটওয়ার্কে ডাকে। Authorization header-এ JWT।
+- **stdio:** client নিজেই আমাদের program চালু করে, stdin/stdout দিয়ে কথা হয়। **stdout-এ log
+  ছাপা যাবে না**, কারণ ওটা protocol-এর পথ। তাই log যায় stderr-এ।
+
+### 3. Auth: কোন tool কার জন্য
+
+- Public tool (slot, দাম) token ছাড়াই চলে, তবে token থাকলে member discount পায়।
+- `daily_report` শুধু staff/admin। Role আসে database থেকে, token থেকে না।
+- ভুল token দিলে public tool-ও আটকে দিই, যাতে টাইপো চুপচাপ ধরা না পড়ে ফাঁক না থাকে।
+- stdio-তে header নেই, তাই token আসে `MCP_ACCESS_TOKEN` থেকে।
+
+### 4. কোড একবারই লেখা
+
+MCP tool আলাদা করে দাম বা slot হিসাব করে না। Chat-এর `booking_tools` ফাংশনগুলোই ডাকে। তাই REST,
+chat আর MCP তিন জায়গায় একই উত্তর। Test-এ প্রমাণ আছে: MCP-র quote == REST API-র quote।
+
+### 5. যা মেপে দেখে শিখলাম
+
+- নতুন SDK (`mcp` 2.x)-তে `FastMCP`-র নাম বদলে `MCPServer` হয়েছে। পুরোনো উদাহরণ কপি করলে চলত না,
+  তাই আগে আসল package-এর কোড পড়েছি। **নতুন library-র ক্ষেত্রে মুখস্থ জ্ঞানের চেয়ে installed
+  source বিশ্বাসযোগ্য।**
+- FastAPI-তে sub-app `mount("/mcp")` করলে `/mcp` কে `/mcp/`-এ redirect করে। কিছু client এটা মানে না।
+  তাই route-টা সরাসরি যোগ করেছি এবং live client দিয়ে দেখেছি redirect নেই।
+- Session manager-কে app-এর lifespan-এ চালাতে হয়, না হলে mount করা app কাজ করে না।
+- Tool-এ অপ্রত্যাশিত exception হলে SDK client-কে শুধু "Error executing tool" বলে, ভেতরের তথ্য ফাঁস হয় না।
+
+### Viva-র জন্য প্রশ্ন
+
+**MCP আর REST API-র পার্থক্য?** REST মানুষের লেখা client-এর জন্য, MCP AI client নিজে আবিষ্কার করে
+ব্যবহার করতে পারে এমন tool/resource/prompt-এর standard।
+**Tool calling আর MCP-র সম্পর্ক?** Tool calling হলো model আর আমাদের app-এর মধ্যে। MCP হলো যেকোনো
+client আর যেকোনো server-এর মধ্যে একই ধারণার standard রূপ।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।

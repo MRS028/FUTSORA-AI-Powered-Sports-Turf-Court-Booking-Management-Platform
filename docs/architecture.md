@@ -175,6 +175,9 @@ flowchart LR
   e5 needs. The vector column is 384 wide, with
   an HNSW cosine index. Another model size needs a new migration.
 - MCP tools call the same services as the REST API. HTTP uses a bearer token.
+- MCP (`app/mcp_server`) wraps the same functions as the chat tools (`booking_tools`), so
+  there is one implementation of free slots, quotes and the daily report. The route is added
+  to the FastAPI app as `/mcp`; mounting it would redirect `/mcp` to `/mcp/`.
 
 ## 8. Roadmap
 
