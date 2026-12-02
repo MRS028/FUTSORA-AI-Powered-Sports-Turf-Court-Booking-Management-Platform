@@ -73,6 +73,13 @@ class Settings(BaseSettings):
     knowledge_min_score: float = Field(0.82, ge=0, le=1)
     knowledge_top_k: int = Field(4, ge=3, le=5)
 
+    # rate limits (needs at least 1). Login: per IP and email in 5 minutes
+    rate_limit_login: int = Field(10, ge=1)
+    rate_limit_register: int = Field(10, ge=1)  # per IP per hour
+    rate_limit_chat: int = Field(20, ge=1)  # per user per minute
+    # a player may hold at most this many unpaid bookings at once
+    max_pending_bookings: int = Field(3, ge=1)
+
     # MCP server: Host names allowed on /mcp when deployed (JSON list, empty = localhost only)
     mcp_allowed_hosts: list[str] = []
     # stdio e kono HTTP header nai, tai login kora token ekhane dite hoy (sensitive tool er jonno)

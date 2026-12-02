@@ -49,6 +49,16 @@ class ExternalServiceError(AppError):
     default_message = "An external service is not responding correctly"
 
 
+class RateLimitedError(AppError):
+    status_code = 429
+    code = "RATE_LIMITED"
+    default_message = "Too many requests. Please wait a little and try again."
+
+    def __init__(self, message: str | None = None, retry_after: int = 60) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
 class BusinessRuleError(AppError):
     status_code = 422
     code = "BUSINESS_RULE_VIOLATION"

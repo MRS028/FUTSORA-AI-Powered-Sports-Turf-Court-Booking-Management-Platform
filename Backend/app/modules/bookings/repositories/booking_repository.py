@@ -58,6 +58,19 @@ class BookingRepository:
         )
         return list(await self.session.scalars(statement))
 
+    async def count_active_holds(self, user_id: int) -> int:
+        """Unpaid bookings of a player that still hold a slot."""
+        statement = (
+            select(func.count())
+            .select_from(Booking)
+            .where(
+                Booking.user_id == user_id,
+                Booking.status == BookingStatus.PENDING,
+                Booking.hold_expires_at.is_not(None),
+            )
+        )
+        return await self.session.scalar(statement) or 0
+
     async def cancel_expired_holds(self) -> None:
         statement = (
             update(Booking)

@@ -5,6 +5,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import update
 
+from app.core.config import get_settings
 from app.modules.bookings.models import Booking
 from app.modules.bookings.repositories.booking_repository import BookingRepository
 from app.modules.users.models import UserRole
@@ -173,7 +174,9 @@ async def test_overlapping_booking_returns_409(api, shop):
     assert next_slot.status_code == 201
 
 
-async def test_concurrent_requests_cannot_double_book(api, shop):
+async def test_concurrent_requests_cannot_double_book(api, shop, monkeypatch):
+    # this test is about double booking, so the cap of unpaid bookings must not get in the way
+    monkeypatch.setattr(get_settings(), "max_pending_bookings", 100)
     for hour in range(8, 14):
         results = await asyncio.gather(
             book(api, shop, who="player", start=hour, end=hour + 1),

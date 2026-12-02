@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.exceptions import (
     BusinessRuleError,
     ConflictError,
@@ -54,6 +55,7 @@ class BookingService:
             raise BusinessRuleError("This time has already passed")
 
         await self.bookings.cancel_expired_holds()
+        await self._check_hold_limit(actor, customer_id)
         court = await self.pricing.get_bookable_court(data.court_id)
         quote = await self.pricing.quote_for_court(court, data.start_at, data.end_at, customer_id)
 
@@ -88,6 +90,14 @@ class BookingService:
 
         await self.session.refresh(booking)
         return booking
+
+    async def _check_hold_limit(self, actor: User, customer_id: int) -> None:
+        # keu jate onek slot ekshathe dhore na rakhe. Staff er walk-in booking e hold nei
+        limit = get_settings().max_pending_bookings
+        if not is_staff(actor) and await self.bookings.count_active_holds(customer_id) >= limit:
+            raise BusinessRuleError(
+                f"You already have {limit} unpaid bookings. Pay or cancel one before booking more"
+            )
 
     async def list_bookings(
         self, actor: User, params: PageParams, filters: BookingFilters
