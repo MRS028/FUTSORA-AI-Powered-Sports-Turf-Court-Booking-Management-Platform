@@ -48,6 +48,27 @@ services:
       retries: 30
       start_period: 60s
 
+  backend:
+    build:
+      # context is the repository root because the image also contains knowledge/
+      context: .
+      dockerfile: Backend/Dockerfile
+    restart: unless-stopped
+    # all settings come from .env ...
+    env_file: .env
+    # ... except these: inside Compose the services are reached by name, not 127.0.0.1
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      EMBEDDING_SERVICE_URL: http://embedding:80
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      embedding:
+        condition: service_healthy
+    # the image has its own HEALTHCHECK (/api/v1/health/ready, which also checks the database)
+
 volumes:
   postgres_data:
   embedding_cache:

@@ -1,0 +1,29 @@
+# secrets and local files must never go into an image
+.env
+.env.*
+!.env.example
+*.log
+progress.md
+
+# git, editors, caches
+.git
+.gitignore
+.vscode
+.idea
+.claude
+**/__pycache__
+**/*.pyc
+**/.venv
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+.coverage
+htmlcov
+
+# not needed to run the API
+Backend/tests
+Frontend
+docs
+learning.md
+README.md
+docker
