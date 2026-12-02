@@ -388,7 +388,7 @@ Setup in `.env` (never commit the key). Two providers are supported:
   slots for one court, so the booking screens remain the source of truth.
 - **Privacy:** questions, history and tool results are sent to the chosen provider (OpenRouter passes
   them on to a model host). Name, email and phone are not added by the server.
-- There is no per-user rate limit yet.
+- Chat is limited to 20 messages per user per minute (`RATE_LIMIT_CHAT`).
 
 ### Knowledge base (RAG)
 
