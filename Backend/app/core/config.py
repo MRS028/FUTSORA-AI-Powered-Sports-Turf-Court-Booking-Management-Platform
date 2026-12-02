@@ -73,6 +73,11 @@ class Settings(BaseSettings):
     knowledge_min_score: float = Field(0.82, ge=0, le=1)
     knowledge_top_k: int = Field(4, ge=3, le=5)
 
+    # MCP server: Host names allowed on /mcp when deployed (JSON list, empty = localhost only)
+    mcp_allowed_hosts: list[str] = []
+    # stdio e kono HTTP header nai, tai login kora token ekhane dite hoy (sensitive tool er jonno)
+    mcp_access_token: SecretStr | None = None
+
     sslcommerz_store_id: str | None = None
     sslcommerz_store_password: SecretStr | None = None
     sslcommerz_is_sandbox: bool = True

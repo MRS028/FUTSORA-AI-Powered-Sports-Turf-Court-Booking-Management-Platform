@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from mcp.server.transport_security import TransportSecuritySettings
 
 from app import models  # noqa: F401  (relationship gulor jonno sob model load hote hobe)
 from app.core import health
@@ -12,6 +13,7 @@ from app.core.config import get_settings
 from app.core.database import close_database
 from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import setup_logging
+from app.mcp_server.server import build_mcp_server
 from app.modules.auth.controllers import auth_controller
 from app.modules.bookings.controllers import booking_controller
 from app.modules.chat.controllers import chat_controller
@@ -33,7 +35,9 @@ from app.modules.venues.controllers import venue_controller
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    yield
+    # MCP ke chalu rakhte tar session manager lifespan e chalate hoy
+    async with app.state.mcp.session_manager.run():
+        yield
     await close_database()
 
 
@@ -86,6 +90,20 @@ def create_app() -> FastAPI:
     )
     for router in routers:
         app.include_router(router, prefix=settings.api_v1_prefix)
+
+    # MCP is the one endpoint outside /api/v1: clients expect it at /mcp
+    app.state.mcp = build_mcp_server()
+    security = None
+    if settings.mcp_allowed_hosts:
+        security = TransportSecuritySettings(
+            allowed_hosts=settings.mcp_allowed_hosts,
+            allowed_origins=[settings.frontend_url.rstrip("/")] if settings.frontend_url else [],
+        )
+    mcp_app = app.state.mcp.streamable_http_app(
+        streamable_http_path="/mcp", transport_security=security
+    )
+    # route ta sorasori jog kori, mount korle /mcp theke /mcp/ e redirect hoy
+    app.router.routes.extend(mcp_app.routes)
     return app
 
 

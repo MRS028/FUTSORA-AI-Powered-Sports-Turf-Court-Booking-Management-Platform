@@ -1,5 +1,7 @@
 """The read-only tools. Each one only calls an existing service and shapes the result.
 
+The chat assistant and the MCP server both use these functions.
+
 Nothing here creates, changes or cancels anything. Names, emails and phone numbers are never
 returned, because the result is sent to the LLM provider.
 """
@@ -44,7 +46,7 @@ def in_venue_time(moment: datetime) -> datetime:
     return moment
 
 
-async def find_courts(session: AsyncSession, user: User, args: FindCourtsArgs) -> dict:
+async def find_courts(session: AsyncSession, user: User | None, args: FindCourtsArgs) -> dict:
     courts, total = await CourtService(session).list_courts(
         PageParams(page=1, size=MAX_COURTS), CourtFilters(sport_type=args.sport_type)
     )
@@ -75,7 +77,7 @@ async def find_courts(session: AsyncSession, user: User, args: FindCourtsArgs) -
     return {"courts": items, "more_courts_exist": total > MAX_COURTS}
 
 
-async def free_slots(session: AsyncSession, user: User, args: FreeSlotsArgs) -> dict:
+async def free_slots(session: AsyncSession, user: User | None, args: FreeSlotsArgs) -> dict:
     slots = await AvailabilityService(session).day_availability(args.court_id, args.day)
     return {
         "court_id": args.court_id,
@@ -92,10 +94,11 @@ async def free_slots(session: AsyncSession, user: User, args: FreeSlotsArgs) -> 
     }
 
 
-async def price_quote(session: AsyncSession, user: User, args: PriceQuoteArgs) -> dict:
-    # user.id jay jate nijer membership discount ta dhora hoy
+async def price_quote(session: AsyncSession, user: User | None, args: PriceQuoteArgs) -> dict:
+    # login thakle nijer membership discount dhora hoy, na thakle (MCP) discount chara dam
+    user_id = user.id if user else 0
     quote = await PricingService(session).quote(
-        args.court_id, in_venue_time(args.start_at), in_venue_time(args.end_at), user.id
+        args.court_id, in_venue_time(args.start_at), in_venue_time(args.end_at), user_id
     )
     return {
         "court_id": quote.court_id,
@@ -148,6 +151,6 @@ async def _describe_booking(session: AsyncSession, user: User, booking: Booking)
     }
 
 
-async def daily_revenue(session: AsyncSession, user: User, args: DailyRevenueArgs) -> dict:
+async def daily_revenue(session: AsyncSession, user: User | None, args: DailyRevenueArgs) -> dict:
     report = await ReportService(session).daily_report(args.day)
     return report.model_dump(mode="json")
