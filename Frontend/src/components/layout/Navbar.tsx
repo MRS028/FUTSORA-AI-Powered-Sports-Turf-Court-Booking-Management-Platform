@@ -9,6 +9,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -87,10 +88,13 @@ export function Navbar() {
                 }
               />
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel>
-                  <div className="text-sm font-semibold">{user.name}</div>
-                  <div className="text-xs font-normal capitalize text-muted-foreground">{user.role}</div>
-                </DropdownMenuLabel>
+                {/* Base UI wants a label inside a group */}
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>
+                    <div className="text-sm font-semibold">{user.name}</div>
+                    <div className="text-xs font-normal capitalize text-muted-foreground">{user.role}</div>
+                  </DropdownMenuLabel>
+                </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem render={<Link to="/bookings" />}>
                   <Ticket className="size-4" /> My bookings
