@@ -44,4 +44,5 @@ class UserResponse(BaseModel):
     role: UserRole
     is_active: bool
     email_verified_at: datetime | None = None
+    avatar_url: str | None = None
     created_at: datetime

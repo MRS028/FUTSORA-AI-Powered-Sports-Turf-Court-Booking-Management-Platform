@@ -1,5 +1,8 @@
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.core.schemas import UpdateModel
+from app.integrations.storage.cloudinary import ImageUrl
+
 
 class RegisterRequest(BaseModel):
     # extra="forbid": sending "role": "admin" is an error, not silently accepted
@@ -55,3 +58,23 @@ class ResendVerificationRequest(BaseModel):
 
 class MessageResponse(BaseModel):
     message: str
+
+
+class ProfileUpdate(UpdateModel):
+    """What a user may change about themselves. Email and role are not here on purpose."""
+
+    name: str | None = Field(None, min_length=2, max_length=100)
+    phone: str | None = Field(None, pattern=r"^\+?[0-9]{7,15}$")
+    avatar_url: ImageUrl | None = None  # "" removes the photo
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, value: str | None) -> str | None:
+        if value is not None and len(value.strip()) < 2:
+            raise ValueError("must have at least 2 characters")
+        return value.strip() if value else value
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)

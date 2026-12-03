@@ -50,6 +50,9 @@ PUBLIC_ROUTES = {
 # What a player may reach (the rest of the secured routes must answer 403).
 PLAYER_ROUTES = {
     "GET auth/me",
+    "PATCH auth/me",
+    "POST auth/change-password",
+    "POST uploads/avatar",
     "GET memberships/me",
     "POST bookings/quote",
     "POST bookings",

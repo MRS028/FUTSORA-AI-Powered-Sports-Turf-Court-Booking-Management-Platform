@@ -7,14 +7,26 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
-from app.core.exceptions import BadRequestError, ConflictError, ForbiddenError, UnauthorizedError
+from app.core.exceptions import (
+    BadRequestError,
+    BusinessRuleError,
+    ConflictError,
+    ForbiddenError,
+    UnauthorizedError,
+)
 from app.core.security import (
     create_access_token,
     decode_email_token,
     hash_password,
     verify_password,
 )
-from app.modules.auth.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
+from app.modules.auth.schemas.auth import (
+    ChangePasswordRequest,
+    LoginRequest,
+    ProfileUpdate,
+    RegisterRequest,
+    TokenResponse,
+)
 from app.modules.users.models import User, UserRole
 from app.modules.users.repositories.user_repository import UserRepository
 
@@ -102,3 +114,20 @@ class AuthService:
         if user is None or not user.is_active or user.email_verified_at is not None:
             return None
         return user
+
+    async def update_profile(self, user: User, data: ProfileUpdate) -> User:
+        for field, value in data.model_dump(exclude_unset=True).items():
+            if field == "avatar_url":
+                value = value or None  # an empty text removes the photo
+            setattr(user, field, value)
+        await self.session.commit()
+        await self.session.refresh(user)
+        return user
+
+    async def change_password(self, user: User, data: ChangePasswordRequest) -> None:
+        if not await run_in_threadpool(verify_password, data.current_password, user.password_hash):
+            raise BusinessRuleError("The current password is not correct")
+        if data.new_password == data.current_password:
+            raise BusinessRuleError("Choose a password you have not used just now")
+        user.password_hash = await run_in_threadpool(hash_password, data.new_password)
+        await self.session.commit()

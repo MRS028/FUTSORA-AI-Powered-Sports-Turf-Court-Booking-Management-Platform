@@ -5,8 +5,10 @@ from app.core.dependencies import CurrentUser
 from app.core.rate_limit import RateLimiterDep, client_ip
 from app.modules.auth.dependencies import AuthServiceDep
 from app.modules.auth.schemas.auth import (
+    ChangePasswordRequest,
     LoginRequest,
     MessageResponse,
+    ProfileUpdate,
     RegisterRequest,
     ResendVerificationRequest,
     TokenResponse,
@@ -47,6 +49,24 @@ async def login(
 @router.get("/me", response_model=UserResponse)
 async def me(user: CurrentUser) -> User:
     return user
+
+
+@router.patch("/me", response_model=UserResponse)
+async def update_me(data: ProfileUpdate, user: CurrentUser, service: AuthServiceDep) -> User:
+    return await service.update_profile(user, data)
+
+
+@router.post("/change-password", response_model=MessageResponse)
+async def change_password(
+    data: ChangePasswordRequest,
+    user: CurrentUser,
+    limiter: RateLimiterDep,
+    service: AuthServiceDep,
+) -> MessageResponse:
+    # someone with a stolen token must not be able to guess the current password
+    limiter.check(f"password:{user.id}", 5, 300)
+    await service.change_password(user, data)
+    return MessageResponse(message="Your password is changed.")
 
 
 @router.post("/verify-email", response_model=MessageResponse)
