@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -8,7 +9,8 @@ import { useVenues } from '@/api/hooks'
 import { useDebounced } from '@/hooks/useDebounced'
 
 export function VenuesPage() {
-  const [search, setSearch] = useState('')
+  const [params] = useSearchParams()
+  const [search, setSearch] = useState(params.get('q') ?? '') // /venues?q=Uttara from the areas page
   const [page, setPage] = useState(1)
   const debounced = useDebounced(search)
   const { data, isLoading, error, refetch } = useVenues({ search: debounced || undefined, page, size: 9 })

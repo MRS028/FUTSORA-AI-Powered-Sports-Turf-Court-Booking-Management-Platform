@@ -23,6 +23,13 @@ const links = [
   { to: '/venues', label: 'Venues' },
   { to: '/courts', label: 'Courts' },
 ]
+// shown on wide screens and in the phone menu
+const infoLinks = [
+  { to: '/sports', label: 'Sports' },
+  { to: '/how-it-works', label: 'How it works' },
+  { to: '/pricing', label: 'Pricing' },
+  { to: '/faq', label: 'FAQ' },
+]
 
 function initials(name: string) {
   return name
@@ -68,6 +75,11 @@ export function Navbar() {
                 My bookings
               </NavLink>
             )}
+            {infoLinks.map((item) => (
+              <NavLink key={item.to} to={item.to} className={(state) => cn(linkClass(state), 'hidden xl:inline-flex')}>
+                {item.label}
+              </NavLink>
+            ))}
           </nav>
         </div>
 
@@ -134,7 +146,7 @@ export function Navbar() {
             <SheetTitle>Menu</SheetTitle>
           </SheetHeader>
           <div className="flex flex-col gap-1 px-4">
-            {[...links, ...(token ? [{ to: '/bookings', label: 'My bookings' }] : [])].map((item) => (
+            {[...links, ...(token ? [{ to: '/bookings', label: 'My bookings' }] : []), ...infoLinks, { to: '/about', label: 'About' }, { to: '/contact', label: 'Contact' }].map((item) => (
               <NavLink key={item.to} to={item.to} className={linkClass} onClick={() => setOpen(false)}>
                 {item.label}
               </NavLink>

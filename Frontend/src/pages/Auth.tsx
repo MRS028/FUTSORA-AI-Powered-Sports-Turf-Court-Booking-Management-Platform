@@ -86,19 +86,18 @@ const registerSchema = z
 
 export function RegisterPage() {
   const signUp = useRegister()
-  const [sentTo, setSentTo] = useState<string | null>(null)
+  const navigate = useNavigate()
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(registerSchema) })
 
   const onSubmit = handleSubmit(({ confirm: _confirm, ...values }) =>
     signUp.mutate(values, {
       // no auto login: the account is active only after the link in the email is clicked
-      onSuccess: () => setSentTo(values.email),
+      onSuccess: () => navigate('/check-email', { state: { email: values.email }, replace: true }),
       onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Could not create the account'),
     }),
   )
 
   const busy = signUp.isPending
-  if (sentTo) return <CheckInbox email={sentTo} title="Check your inbox" />
   return (
     <AuthShell
       title="Create your account"

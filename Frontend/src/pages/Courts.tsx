@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -12,7 +13,9 @@ import { cn } from '@/lib/utils'
 const SPORTS = ['football', 'futsal', 'cricket', 'badminton']
 
 export function CourtsPage() {
-  const [sport, setSport] = useState<string>()
+  const [params] = useSearchParams()
+  const first = params.get('sport') // /courts?sport=futsal from the sports page
+  const [sport, setSport] = useState<string | undefined>(first && SPORTS.includes(first) ? first : undefined)
   const [search, setSearch] = useState('')
   const [maxPrice, setMaxPrice] = useState('')
   const [page, setPage] = useState(1)
