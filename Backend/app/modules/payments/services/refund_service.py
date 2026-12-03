@@ -3,13 +3,15 @@
 import logging
 from decimal import Decimal
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppError, BusinessRuleError, ConflictError, NotFoundError
 from app.core.pagination import PageParams
 from app.integrations.payments.sslcommerz.schemas import RefundResult
 from app.integrations.payments.sslcommerz.service import SSLCommerzGateway
-from app.modules.bookings.models import BookingStatus
+from app.modules.app_settings.services.runtime_settings import RuntimeSettings
+from app.modules.bookings.models import Booking, BookingStatus
 from app.modules.bookings.repositories.booking_repository import BookingRepository
 from app.modules.courts.repositories.court_repository import CourtRepository
 from app.modules.notifications.services import events
@@ -109,6 +111,37 @@ class RefundService:
         self._apply_request_result(refund, result)
         await events.refund_changed(self.session, refund, payment)
         return await self._save(refund)
+
+    async def refund_after_cancel(
+        self, actor: User, booking: Booking, gateway: SSLCommerzGateway | None
+    ) -> None:
+        """Ask the gateway for the policy refund of a cancelled booking.
+
+        It never makes the cancel fail: if anything goes wrong the payment simply stays in
+        the admin's list, where a person can refund it by hand.
+        """
+        if gateway is None:
+            return
+        if not (await RuntimeSettings.load(self.session)).get("auto_refund_on_cancel"):
+            return
+        statement = select(Payment.id).where(
+            Payment.booking_id == booking.id,
+            Payment.gateway == PaymentGateway.SSLCOMMERZ,
+            Payment.status.in_(REFUNDABLE_PAYMENTS),
+        )
+        for payment_id in list(await self.session.scalars(statement)):
+            try:
+                payment = await self.session.get(Payment, payment_id)
+                assert payment is not None
+                amount, _ = await self._amounts(payment)
+                if amount <= 0:
+                    continue  # inside the no-refund window: a person decides
+                request = RefundRequest(amount=amount, reason="Automatic refund after cancellation")
+                await self.request_refund(actor, payment_id, request, gateway)
+            except AppError:
+                await self.session.rollback()
+                logger.warning("Automatic refund of payment %s did not work", payment_id)
+        await self.session.refresh(booking)
 
     async def synchronize(self, refund_id: int, gateway: SSLCommerzGateway) -> Refund:
         refund = await self._get(refund_id)

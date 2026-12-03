@@ -123,6 +123,10 @@ async def shop(api, create_user, auth_headers, sslcommerz) -> Shop:
     )
     shop.venue_id = venue.json()["id"]
     await shop.set_policy()
+    # these tests refund by hand; the automatic refund has its own tests below
+    await api.patch(
+        "/api/v1/admin/settings", headers=admin, json={"values": {"auto_refund_on_cancel": False}}
+    )
     court = await api.post(
         "/api/v1/courts",
         headers=admin,
@@ -352,3 +356,70 @@ async def test_reconciliation_is_admin_only(shop, path):
     response = await shop.api.get(f"{ADMIN}{path}", headers=shop.headers["staff"])
 
     assert response.status_code == 403
+
+
+# ---- automatic refund after a cancel ----
+
+
+async def turn_auto_refund_on(shop) -> None:
+    await shop.api.patch(
+        "/api/v1/admin/settings",
+        headers=shop.headers["admin"],
+        json={"values": {"auto_refund_on_cancel": True}},
+    )
+
+
+async def refunds_of(shop, payment_id: int) -> list[dict]:
+    response = await shop.api.get(f"{PAYMENTS}/{payment_id}/refunds", headers=shop.headers["admin"])
+    return response.json()["items"]
+
+
+async def test_cancel_asks_the_gateway_for_the_policy_refund(shop, sslcommerz):
+    await turn_auto_refund_on(shop)
+    payment_id = await shop.pay_online()  # 300 BDT advance
+
+    await shop.cancel("player")  # the helper checks the answer is 200
+
+    items = await refunds_of(shop, payment_id)
+    assert [item["amount"] for item in items] == ["240.00"]  # 80% of 300
+    assert items[0]["status"] == "processing"  # not "refunded" until the gateway says so
+    assert len(sslcommerz.refund_requests) == 1
+
+
+async def test_late_cancel_is_left_to_a_person(shop):
+    await turn_auto_refund_on(shop)
+    await shop.set_policy(window_hours=720)
+    payment_id = await shop.pay_online()
+
+    await shop.cancel("admin")  # a player may not cancel this late, an admin may
+
+    assert await refunds_of(shop, payment_id) == []
+
+
+async def test_cash_payment_is_never_refunded_automatically(shop):
+    await turn_auto_refund_on(shop)
+    payment_id = await shop.pay_offline("300")
+
+    await shop.cancel("admin")
+
+    assert await refunds_of(shop, payment_id) == []
+
+
+async def test_cancel_still_works_when_the_gateway_refuses(shop, sslcommerz):
+    await turn_auto_refund_on(shop)
+    payment_id = await shop.pay_online()
+    sslcommerz.refund_answer = "failed"
+
+    await shop.cancel("player")
+
+    booking = await shop.api.get(f"{BOOKINGS}/{shop.booking_id}", headers=shop.headers["player"])
+    assert booking.json()["status"] == "cancelled"
+    assert all(item["status"] == "failed" for item in await refunds_of(shop, payment_id))
+
+
+async def test_the_setting_turns_it_off(shop):
+    payment_id = await shop.pay_online()  # the fixture switched the setting off
+
+    await shop.cancel("player")
+
+    assert await refunds_of(shop, payment_id) == []

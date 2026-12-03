@@ -22,6 +22,7 @@ from app.modules.bookings.schemas.booking import (
     StatusUpdate,
 )
 from app.modules.bookings.schemas.invoice import InvoiceResponse
+from app.modules.payments.dependencies import OptionalGatewayDep, RefundServiceDep
 from app.modules.users.models import UserRole
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
@@ -80,8 +81,16 @@ async def get_invoice(
 
 
 @router.post("/{booking_id}/cancel", response_model=BookingResponse)
-async def cancel_booking(booking_id: int, user: CurrentUser, service: BookingServiceDep) -> Booking:
-    return await service.cancel_booking(user, booking_id)
+async def cancel_booking(
+    booking_id: int,
+    user: CurrentUser,
+    service: BookingServiceDep,
+    refunds: RefundServiceDep,
+    gateway: OptionalGatewayDep,
+) -> Booking:
+    booking = await service.cancel_booking(user, booking_id)
+    await refunds.refund_after_cancel(user, booking, gateway)  # online payments, per policy
+    return booking
 
 
 @router.patch(

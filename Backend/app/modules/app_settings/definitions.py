@@ -88,6 +88,15 @@ DEFINITIONS: tuple[SettingDef, ...] = (
         maximum=20,
     ),
     SettingDef(
+        "auto_refund_on_cancel",
+        "booking",
+        "Refund online payments automatically on cancel",
+        "When a booking is cancelled, ask the gateway to refund the amount the venue policy "
+        "allows. Cash payments and cancellations inside the no-refund window are left to staff.",
+        "bool",
+        lambda: True,
+    ),
+    SettingDef(
         "registration_open",
         "accounts",
         "New people can sign up",
