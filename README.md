@@ -701,6 +701,8 @@ Open to everyone, no sign in: `/about`, `/how-it-works`, `/sports` (sport guide,
 `/faq`, `/contact`, `/terms`, `/privacy`. They are linked from the navbar (wide screens and the phone menu) and the footer.
 Terms and privacy are plain demo texts for a university project, not legal advice. The contact page has no form, because
 nothing could receive it. After sign up the user is sent to `/check-email`, which says where the link was sent.
+
+**Invoice.** Every booking has an invoice at `GET /bookings/{id}/invoice` and on the page `/bookings/:id/invoice` (print or save as PDF). It is calculated from the booking, payments and refunds, so it always matches them. The booking confirmed mail carries the invoice in the body and as an attached `.html` file. Not verified: delivery to a real inbox (tests use a fake mail sender).
 Every page was measured for sideways scrolling at phone (375 px) and tablet (768 px) width in the browser;
 the one failure found (the court page on a phone) is fixed. Wide admin tables scroll inside their own card.
 

@@ -2762,6 +2762,54 @@
         }
       }
     },
+    "/api/v1/bookings/{booking_id}/invoice": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Get Invoice",
+        "description": "The invoice of one booking. Only its owner, staff or admin may read it.",
+        "operationId": "get_invoice_api_v1_bookings__booking_id__invoice_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/bookings/{booking_id}/cancel": {
       "post": {
         "tags": [
@@ -5890,6 +5938,196 @@
           "payment_type"
         ],
         "title": "InitializePaymentRequest"
+      },
+      "InvoiceParty": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "InvoiceParty"
+      },
+      "InvoicePayment": {
+        "properties": {
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "payment_type": {
+            "type": "string",
+            "title": "Payment Type"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paid_at",
+          "payment_type",
+          "method",
+          "reference",
+          "amount",
+          "status"
+        ],
+        "title": "InvoicePayment"
+      },
+      "InvoiceResponse": {
+        "properties": {
+          "invoice_number": {
+            "type": "string",
+            "title": "Invoice Number"
+          },
+          "issued_at": {
+            "type": "string",
+            "title": "Issued At"
+          },
+          "booking_id": {
+            "type": "integer",
+            "title": "Booking Id"
+          },
+          "booking_status": {
+            "type": "string",
+            "title": "Booking Status"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "BDT"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/InvoiceParty"
+          },
+          "venue": {
+            "$ref": "#/components/schemas/InvoiceParty"
+          },
+          "court": {
+            "type": "string",
+            "title": "Court"
+          },
+          "sport": {
+            "type": "string",
+            "title": "Sport"
+          },
+          "start_at": {
+            "type": "string",
+            "title": "Start At"
+          },
+          "end_at": {
+            "type": "string",
+            "title": "End At"
+          },
+          "slots": {
+            "type": "integer",
+            "title": "Slots"
+          },
+          "slot_minutes": {
+            "type": "integer",
+            "title": "Slot Minutes"
+          },
+          "total_price": {
+            "type": "string",
+            "title": "Total Price"
+          },
+          "amount_paid": {
+            "type": "string",
+            "title": "Amount Paid"
+          },
+          "refunded": {
+            "type": "string",
+            "title": "Refunded"
+          },
+          "balance_due": {
+            "type": "string",
+            "title": "Balance Due"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/InvoicePayment"
+            },
+            "type": "array",
+            "title": "Payments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invoice_number",
+          "issued_at",
+          "booking_id",
+          "booking_status",
+          "customer",
+          "venue",
+          "court",
+          "sport",
+          "start_at",
+          "end_at",
+          "slots",
+          "slot_minutes",
+          "total_price",
+          "amount_paid",
+          "refunded",
+          "balance_due",
+          "payments"
+        ],
+        "title": "InvoiceResponse"
       },
       "LoginRequest": {
         "properties": {

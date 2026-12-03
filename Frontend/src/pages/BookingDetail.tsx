@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { ArrowLeft, CalendarClock, CreditCard, Loader2, MapPin, XCircle } from 'lucide-react'
+import { ArrowLeft, CalendarClock, CreditCard, FileText, Loader2, MapPin, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -114,6 +114,9 @@ export function BookingDetailPage() {
           )}
 
           <div className="flex flex-wrap gap-3">
+            <Button size="lg" variant="outline" render={<Link to={`/bookings/${id}/invoice`} />}>
+              <FileText className="size-4" /> View invoice
+            </Button>
             {canPay && (
               <Button size="lg" onClick={pay} disabled={init.isPending}>
                 {init.isPending ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />}

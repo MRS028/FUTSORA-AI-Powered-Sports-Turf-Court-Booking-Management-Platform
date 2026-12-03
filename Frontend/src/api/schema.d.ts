@@ -564,6 +564,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/{booking_id}/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Invoice
+         * @description The invoice of one booking. Only its owner, staff or admin may read it.
+         */
+        get: operations["get_invoice_api_v1_bookings__booking_id__invoice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bookings/{booking_id}/cancel": {
         parameters: {
             query?: never;
@@ -1513,6 +1533,72 @@ export interface components {
             booking_id: number;
             /** @example advance */
             payment_type: components["schemas"]["PaymentType"];
+        };
+        /** InvoiceParty */
+        InvoiceParty: {
+            /** Name */
+            name: string;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Address */
+            address?: string | null;
+        };
+        /** InvoicePayment */
+        InvoicePayment: {
+            /** Paid At */
+            paid_at: string | null;
+            /** Payment Type */
+            payment_type: string;
+            /** Method */
+            method: string;
+            /** Reference */
+            reference: string;
+            /** Amount */
+            amount: string;
+            /** Status */
+            status: string;
+        };
+        /** InvoiceResponse */
+        InvoiceResponse: {
+            /** Invoice Number */
+            invoice_number: string;
+            /** Issued At */
+            issued_at: string;
+            /** Booking Id */
+            booking_id: number;
+            /** Booking Status */
+            booking_status: string;
+            /**
+             * Currency
+             * @default BDT
+             */
+            currency: string;
+            customer: components["schemas"]["InvoiceParty"];
+            venue: components["schemas"]["InvoiceParty"];
+            /** Court */
+            court: string;
+            /** Sport */
+            sport: string;
+            /** Start At */
+            start_at: string;
+            /** End At */
+            end_at: string;
+            /** Slots */
+            slots: number;
+            /** Slot Minutes */
+            slot_minutes: number;
+            /** Total Price */
+            total_price: string;
+            /** Amount Paid */
+            amount_paid: string;
+            /** Refunded */
+            refunded: string;
+            /** Balance Due */
+            balance_due: string;
+            /** Payments */
+            payments: components["schemas"]["InvoicePayment"][];
         };
         /** LoginRequest */
         LoginRequest: {
@@ -3954,6 +4040,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookingResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_invoice_api_v1_bookings__booking_id__invoice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceResponse"];
                 };
             };
             /** @description Validation Error */

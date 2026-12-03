@@ -834,6 +834,13 @@ Lazy loading (প্রথম download ১.৫ MB থেকে ~০.৯ MB), sta
 - Register-এর পর `/check-email` পেজে redirect (ইমেইল router state-এ যায়; সরাসরি খুললে /register-এ ফেরে)।
 - **Responsive শিক্ষা:** Grid-এর ভেতরে `overflow-x-auto` থাকা কলামে `min-w-0` না দিলে কলাম ১০০০px হয়ে পুরো পেজ চওড়া হয়ে যায় (court পেজে হয়েছিল)। মাপার উপায়: browser-এ `scrollWidth > innerWidth` সব রাউটে চালানো।
 
+## Phase 15h: Invoice
+
+- `GET /bookings/{id}/invoice` — বুকিং দেখার যে নিয়ম (মালিক বা staff/admin), ইনভয়েসেও সেই নিয়ম; অন্য player পায় না। ইনভয়েস আলাদা টেবিলে রাখিনি: নম্বর `INV-` + booking id, বাকি সব booking, payment ও refund থেকে হিসাব করা হয়, তাই কখনো মিলহীন হবে না।
+- Frontend `/bookings/:id/invoice` পেজ: Print / save as PDF বাটন (`print:hidden` দিয়ে বাটন ছাপা থেকে বাদ)। Booking detail ও payment result পেজে "View invoice" লিংক।
+- Booking confirmed মেইলে ইনভয়েসের টেবিল বডিতে থাকে এবং পুরো ইনভয়েস `.html` ফাইল হিসেবে attach হয়। সব মান `html.escape` করা, কারণ নাম ইউজার লেখে।
+- শিক্ষা: ইনভয়েস PDF না করে HTML রেখেছি, কারণ PDF library (নতুন dependency) লাগত না; browser থেকে print করলেই PDF হয়।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।

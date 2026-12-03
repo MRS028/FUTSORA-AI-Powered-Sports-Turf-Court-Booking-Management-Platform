@@ -35,8 +35,17 @@ def deliver(settings: Settings, message: EmailMessage) -> None:
         server.send_message(message)
 
 
-async def send_email(to: str, subject: str, text: str, html: str) -> bool:
-    """Return True if the mail was handed to the SMTP server."""
+async def send_email(
+    to: str,
+    subject: str,
+    text: str,
+    html: str,
+    attachments: list[tuple[str, str]] | None = None,
+) -> bool:
+    """Return True if the mail was handed to the SMTP server.
+
+    attachments: (file name, HTML text) pairs.
+    """
     settings = get_settings()
     if not settings.email_enabled:
         # development without SMTP: the text (with the link) is visible in the log
@@ -49,6 +58,8 @@ async def send_email(to: str, subject: str, text: str, html: str) -> bool:
     message["To"] = to
     message.set_content(text)
     message.add_alternative(html, subtype="html")
+    for filename, content in attachments or []:
+        message.add_attachment(content.encode(), maintype="text", subtype="html", filename=filename)
     try:
         await run_in_threadpool(deliver, settings, message)
     except Exception:  # noqa: BLE001 - any SMTP or network error ends up here

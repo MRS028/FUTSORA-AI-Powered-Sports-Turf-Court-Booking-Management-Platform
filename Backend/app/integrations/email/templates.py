@@ -39,28 +39,24 @@ def verification_email(name: str, link: str, hours: int) -> tuple[str, str, str]
 
 
 def booking_confirmed_email(
-    name: str, booking_id: int, court: str, venue: str, when: str, total: str, paid: str, link: str
+    name: str,
+    booking_id: int,
+    invoice_text: str,
+    invoice_table_html: str,
+    link: str,
+    invoice_link: str,
 ) -> tuple[str, str, str]:
+    """The invoice goes in the body (a ready made table) and is also attached as a file."""
     subject = f"Booking #{booking_id} confirmed"
     text = (
-        f"Hi {name},\n\nYour booking is confirmed.\n\n"
-        f"Booking: #{booking_id}\nCourt: {court}, {venue}\nWhen: {when}\n"
-        f"Total: {total} BDT\nPaid so far: {paid} BDT\n\nDetails: {link}\n"
-    )
-    rows = "".join(
-        f'<tr><td style="padding:4px 12px 4px 0;color:#64748b">{escape(k)}</td>'
-        f"<td><b>{escape(v)}</b></td></tr>"
-        for k, v in (
-            ("Booking", f"#{booking_id}"),
-            ("Court", f"{court}, {venue}"),
-            ("When", when),
-            ("Total", f"{total} BDT"),
-            ("Paid so far", f"{paid} BDT"),
-        )
+        f"Hi {name},\n\nYour booking is confirmed. Your invoice is below and attached.\n\n"
+        f"{invoice_text}\n\nBooking: {link}\nInvoice: {invoice_link}\n"
     )
     html = _wrap(
         "Your booking is confirmed",
-        f"<p>Hi {escape(name)}, see you on the pitch!</p><table>{rows}</table>"
-        + _button(link, "View booking"),
+        f"<p>Hi {escape(name)}, see you on the pitch! Your invoice is below and attached.</p>"
+        + invoice_table_html
+        + _button(link, "View booking")
+        + f'<p><a href="{escape(invoice_link)}">Open the invoice</a></p>',
     )
     return subject, text, html

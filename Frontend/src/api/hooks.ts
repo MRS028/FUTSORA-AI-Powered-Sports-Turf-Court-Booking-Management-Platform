@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from './client'
 import type {
   Booking,
+  Invoice,
   BookingStatus,
   DailyReport,
   Refund,
@@ -167,6 +168,10 @@ export function useBookings(params: { status?: string; page?: number; size?: num
 
 export function useBooking(id: number) {
   return useQuery({ queryKey: ['booking', id], queryFn: () => api<Booking>(`/bookings/${id}`) })
+}
+
+export function useInvoice(id: number) {
+  return useQuery({ queryKey: ['invoice', id], queryFn: () => api<Invoice>(`/bookings/${id}/invoice`) })
 }
 
 export function useCancelBooking() {

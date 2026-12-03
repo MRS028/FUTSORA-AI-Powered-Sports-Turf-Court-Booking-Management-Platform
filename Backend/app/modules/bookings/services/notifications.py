@@ -12,12 +12,17 @@ from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.core.database import get_session_factory
 from app.integrations.email.mailer import send_email
 from app.integrations.email.templates import booking_confirmed_email
 from app.modules.auth.services.email_flow import frontend_base
 from app.modules.bookings.models import Booking
+from app.modules.bookings.services.invoice_render import (
+    invoice_document,
+    invoice_table,
+    invoice_text,
+)
+from app.modules.bookings.services.invoice_service import InvoiceService
 from app.modules.courts.models import Court
 from app.modules.users.models import User
 from app.modules.venues.models import Venue
@@ -44,22 +49,19 @@ async def send_booking_confirmed(booking_id: int) -> bool:
             venue = await session.get(Venue, court.venue_id) if court else None
             if user is None or court is None or venue is None:
                 return False
-            tz = get_settings().timezone
-            start = booking.start_at.astimezone(tz)
-            end = booking.end_at.astimezone(tz)
-            when = f"{start:%a, %d %b %Y} {start:%H:%M} - {end:%H:%M}"
+            invoice = await InvoiceService(session).build(booking)
+            base = frontend_base()
             subject, text, html = booking_confirmed_email(
                 user.name,
                 booking.id,
-                court.name,
-                venue.name,
-                when,
-                str(booking.total_price),
-                str(booking.advance_paid),
-                f"{frontend_base()}/bookings/{booking.id}",
+                invoice_text(invoice),
+                invoice_table(invoice),
+                f"{base}/bookings/{booking.id}",
+                f"{base}/bookings/{booking.id}/invoice",
             )
+            attachment = (f"invoice-{invoice.invoice_number}.html", invoice_document(invoice))
             to = user.email
-        return await send_email(to, subject, text, html)
+        return await send_email(to, subject, text, html, [attachment])
     except Exception:  # noqa: BLE001 - a mail problem must never reach the payment flow
         logger.exception("Could not send the confirmation of booking %s", booking_id)
         return False

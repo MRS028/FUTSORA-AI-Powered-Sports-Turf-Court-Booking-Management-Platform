@@ -58,6 +58,7 @@ PLAYER_ROUTES = {
     "POST bookings",
     "GET bookings",
     "GET bookings/{booking_id}",
+    "GET bookings/{booking_id}/invoice",
     "POST bookings/{booking_id}/cancel",
     "POST payments/initialize",
     "GET payments/history",

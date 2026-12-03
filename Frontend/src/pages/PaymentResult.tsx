@@ -46,6 +46,7 @@ export function PaymentResultPage() {
         )}
         <div className="mt-7 flex flex-col gap-2">
           {payment.data && <Button render={<Link to={`/bookings/${payment.data.booking_id}`} />}>View booking</Button>}
+          {payment.data && <Button variant="outline" render={<Link to={`/bookings/${payment.data.booking_id}/invoice`} />}>View invoice</Button>}
           <Button variant="ghost" render={<Link to="/bookings" />}>My bookings</Button>
         </div>
       </div>

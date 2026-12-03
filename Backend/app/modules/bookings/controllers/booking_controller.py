@@ -8,6 +8,7 @@ from app.core.pagination import Page, Pagination
 from app.modules.bookings.dependencies import (
     AvailabilityServiceDep,
     BookingServiceDep,
+    InvoiceServiceDep,
     PricingServiceDep,
 )
 from app.modules.bookings.models import Booking
@@ -20,6 +21,7 @@ from app.modules.bookings.schemas.booking import (
     SlotResponse,
     StatusUpdate,
 )
+from app.modules.bookings.schemas.invoice import InvoiceResponse
 from app.modules.users.models import UserRole
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
@@ -63,6 +65,18 @@ async def list_bookings(
 @router.get("/{booking_id}", response_model=BookingResponse)
 async def get_booking(booking_id: int, user: CurrentUser, service: BookingServiceDep) -> Booking:
     return await service.get_booking(user, booking_id)
+
+
+@router.get("/{booking_id}/invoice", response_model=InvoiceResponse)
+async def get_invoice(
+    booking_id: int,
+    user: CurrentUser,
+    service: BookingServiceDep,
+    invoices: InvoiceServiceDep,
+) -> InvoiceResponse:
+    """The invoice of one booking. Only its owner, staff or admin may read it."""
+    booking = await service.get_booking(user, booking_id)  # 403/404 here
+    return await invoices.build(booking)
 
 
 @router.post("/{booking_id}/cancel", response_model=BookingResponse)

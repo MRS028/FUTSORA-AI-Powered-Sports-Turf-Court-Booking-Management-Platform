@@ -183,6 +183,10 @@ async def test_confirming_a_booking_sends_one_mail_after_the_commit(
     assert f"Booking #{shop['booking_id']} confirmed" == outbox[0]["Subject"]
     body = outbox[0].get_body(("plain",)).get_content()
     assert "Demo Arena" in body and "Court A" in body
+    assert f"INV-{shop['booking_id']:06d}" in body
+    # the invoice also travels as a file
+    files = [part.get_filename() for part in outbox[0].iter_attachments()]
+    assert files == [f"invoice-INV-{shop['booking_id']:06d}.html"]
 
 
 async def test_failed_confirmation_sends_no_mail(api, outbox, monkeypatch, session_factory, shop):
