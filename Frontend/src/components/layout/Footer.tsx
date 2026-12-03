@@ -1,7 +1,9 @@
 import { Link } from 'react-router'
 import { Logo } from '@/components/brand/Logo'
+import { useAuth } from '@/stores/auth'
 
 export function Footer() {
+  const token = useAuth((state) => state.token)
   return (
     <footer className="mt-24 border-t">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-4">
@@ -23,8 +25,14 @@ export function Footer() {
         <div>
           <h4 className="mb-3 text-sm font-semibold">Account</h4>
           <ul className="space-y-2 text-sm text-muted-foreground">
-            <li><Link className="hover:text-foreground" to="/login">Sign in</Link></li>
-            <li><Link className="hover:text-foreground" to="/register">Create account</Link></li>
+            {token ? (
+              <li><Link className="hover:text-foreground" to="/profile">Profile</Link></li>
+            ) : (
+              <>
+                <li><Link className="hover:text-foreground" to="/login">Sign in</Link></li>
+                <li><Link className="hover:text-foreground" to="/register">Create account</Link></li>
+              </>
+            )}
           </ul>
         </div>
       </div>

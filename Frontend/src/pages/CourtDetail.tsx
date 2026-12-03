@@ -7,6 +7,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { SportCover } from '@/components/common/cards'
 import { EmptyState, ErrorState } from '@/components/common/states'
 import { useCourt, usePriceRules, useSlots, useVenue } from '@/api/hooks'
+import { BookingPanel } from '@/components/booking/BookingPanel'
+import type { Slot } from '@/api/types'
 import { clock, isoDate, money, sportLabel, timeOf } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -19,6 +21,35 @@ export function CourtDetailPage() {
   const days = useMemo(() => Array.from({ length: 14 }, (_, index) => addDays(new Date(), index)), [])
   const [selected, setSelected] = useState(isoDate(days[0]))
   const slots = useSlots(id, selected)
+  // chosen slots are kept as start times; they must follow each other without a gap
+  const [picked, setPicked] = useState<string[]>([])
+
+  const changeDay = (value: string) => { setSelected(value); setPicked([]) }
+
+  function toggle(slot: Slot) {
+    if (!slot.is_available || !slots.data) return
+    const list = slots.data
+    const index = (start: string) => list.findIndex((item) => item.start_at === start)
+    if (picked.includes(slot.start_at)) {
+      // only the first or the last slot can be removed, so the range stays unbroken
+      const ordered = [...picked].sort((a, b) => index(a) - index(b))
+      if (slot.start_at === ordered[0]) setPicked(ordered.slice(1))
+      else if (slot.start_at === ordered[ordered.length - 1]) setPicked(ordered.slice(0, -1))
+      else setPicked([slot.start_at])
+      return
+    }
+    const ordered = [...picked].sort((a, b) => index(a) - index(b))
+    const next = index(slot.start_at)
+    const edgeBefore = ordered.length ? index(ordered[0]) : -1
+    const edgeAfter = ordered.length ? index(ordered[ordered.length - 1]) : -1
+    if (ordered.length && (next === edgeBefore - 1 || next === edgeAfter + 1)) {
+      setPicked([...ordered, slot.start_at].sort((a, b) => index(a) - index(b)))
+    } else {
+      setPicked([slot.start_at])
+    }
+  }
+
+  const chosen = (slots.data ?? []).filter((slot) => picked.includes(slot.start_at))
 
   if (court.error) return <div className="mx-auto max-w-3xl px-4 py-16"><ErrorState error={court.error} /></div>
   if (court.isLoading || !court.data) return <div className="mx-auto max-w-7xl px-4 py-10"><Skeleton className="h-96 w-full rounded-3xl" /></div>
@@ -62,7 +93,7 @@ export function CourtDetailPage() {
                 return (
                   <button
                     key={value}
-                    onClick={() => setSelected(value)}
+                    onClick={() => changeDay(value)}
                     className={cn(
                       'flex min-w-16 flex-col items-center rounded-2xl border px-3 py-3 transition-all',
                       active ? 'border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/20' : 'bg-card hover:border-primary/40',
@@ -88,23 +119,33 @@ export function CourtDetailPage() {
               </div>
             ) : slots.data && slots.data.length > 0 ? (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-                {slots.data.map((slot) => (
-                  <div
-                    key={slot.start_at}
-                    className={cn(
-                      'rounded-2xl border p-3.5 text-center',
-                      slot.is_available ? 'bg-card' : 'bg-muted/40 text-muted-foreground',
-                    )}
-                  >
-                    <p className={cn('font-display text-lg font-semibold', !slot.is_available && 'line-through')}>
-                      {timeOf(slot.start_at)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">to {timeOf(slot.end_at)}</p>
-                    <p className={cn('mt-1.5 text-sm font-semibold', slot.is_available ? 'text-primary' : '')}>
-                      {slot.is_available ? money(slot.price) : 'Booked'}
-                    </p>
-                  </div>
-                ))}
+                {slots.data.map((slot) => {
+                  const on = picked.includes(slot.start_at)
+                  return (
+                    <button
+                      key={slot.start_at}
+                      type="button"
+                      disabled={!slot.is_available}
+                      onClick={() => toggle(slot)}
+                      className={cn(
+                        'rounded-2xl border p-3.5 text-center transition-all',
+                        on
+                          ? 'border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/20'
+                          : slot.is_available
+                            ? 'bg-card hover:-translate-y-0.5 hover:border-primary/50'
+                            : 'cursor-not-allowed bg-muted/40 text-muted-foreground',
+                      )}
+                    >
+                      <p className={cn('font-display text-lg font-semibold', !slot.is_available && 'line-through')}>
+                        {timeOf(slot.start_at)}
+                      </p>
+                      <p className={cn('text-xs', on ? 'opacity-80' : 'text-muted-foreground')}>to {timeOf(slot.end_at)}</p>
+                      <p className={cn('mt-1.5 text-sm font-semibold', slot.is_available && !on && 'text-primary')}>
+                        {slot.is_available ? money(slot.price) : 'Booked'}
+                      </p>
+                    </button>
+                  )
+                })}
               </div>
             ) : (
               <EmptyState title="No slots on this day" text="The venue may be closed. Try another day." />
@@ -113,7 +154,8 @@ export function CourtDetailPage() {
         </div>
 
         {/* price rules */}
-        <aside className="space-y-4">
+        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+          <BookingPanel courtId={id} selected={chosen} onClear={() => setPicked([])} />
           <div className="rounded-3xl border bg-card p-6">
             <h3 className="font-semibold">Pricing</h3>
             <p className="mt-1 text-xs text-muted-foreground">Prices can change by day and time of day.</p>

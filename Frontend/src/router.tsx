@@ -7,6 +7,11 @@ import { CourtsPage } from '@/pages/Courts'
 import { CourtDetailPage } from '@/pages/CourtDetail'
 import { LoginPage, RegisterPage } from '@/pages/Auth'
 import { NotFoundPage } from '@/pages/NotFound'
+import { RequireAuth } from '@/components/layout/RequireAuth'
+import { MyBookingsPage } from '@/pages/MyBookings'
+import { BookingDetailPage } from '@/pages/BookingDetail'
+import { PaymentResultPage } from '@/pages/PaymentResult'
+import { ProfilePage } from '@/pages/Profile'
 
 export const router = createBrowserRouter([
   {
@@ -19,6 +24,15 @@ export const router = createBrowserRouter([
       { path: '/courts/:id', element: <CourtDetailPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: '/bookings', element: <MyBookingsPage /> },
+          { path: '/bookings/:id', element: <BookingDetailPage /> },
+          { path: '/payment/result', element: <PaymentResultPage /> },
+          { path: '/profile', element: <ProfilePage /> },
+        ],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

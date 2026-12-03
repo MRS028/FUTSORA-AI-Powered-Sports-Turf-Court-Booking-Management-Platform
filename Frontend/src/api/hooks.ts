@@ -1,6 +1,19 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
-import type { Court, Page, PriceRule, Slot, User, Venue, VenuePolicy } from './types'
+import type {
+  Booking,
+  Checkout,
+  Court,
+  Membership,
+  Page,
+  Payment,
+  PriceRule,
+  Quote,
+  Slot,
+  User,
+  Venue,
+  VenuePolicy,
+} from './types'
 import type { components } from './schema'
 import { useAuth } from '@/stores/auth'
 
@@ -96,5 +109,100 @@ export function useSlots(courtId: number, date: string) {
     queryFn: () => api<Slot[]>(`/courts/${courtId}/slots`, { query: { date } }),
     // free slots change quickly, so look again every half minute
     refetchInterval: 30_000,
+  })
+}
+
+// ---- bookings and payments (need a login) ----
+
+export function useQuote() {
+  return useMutation({
+    mutationFn: (data: Schemas['QuoteRequest']) =>
+      api<Quote>('/bookings/quote', { method: 'POST', body: data }),
+  })
+}
+
+export function useCreateBooking() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Schemas['BookingCreate']) =>
+      api<Booking>('/bookings', { method: 'POST', body: data }),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ['bookings'] })
+      client.invalidateQueries({ queryKey: ['slots'] })
+    },
+  })
+}
+
+export function useBookings(params: { status?: string; page?: number; size?: number }) {
+  return useQuery({
+    queryKey: ['bookings', params],
+    queryFn: () => api<Page<Booking>>('/bookings', { query: params }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useBooking(id: number) {
+  return useQuery({ queryKey: ['booking', id], queryFn: () => api<Booking>(`/bookings/${id}`) })
+}
+
+export function useCancelBooking() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api<Booking>(`/bookings/${id}/cancel`, { method: 'POST' }),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ['bookings'] })
+      client.invalidateQueries({ queryKey: ['booking'] })
+      client.invalidateQueries({ queryKey: ['slots'] })
+    },
+  })
+}
+
+export function useBookingPayments(bookingId: number) {
+  return useQuery({
+    queryKey: ['booking-payments', bookingId],
+    queryFn: () => api<Page<Payment>>(`/bookings/${bookingId}/payments`),
+  })
+}
+
+export function useInitPayment() {
+  return useMutation({
+    mutationFn: (data: Schemas['InitializePaymentRequest']) =>
+      api<Checkout>('/payments/initialize', { method: 'POST', body: data }),
+  })
+}
+
+export function usePayment(id: number, options?: { poll?: boolean }) {
+  return useQuery({
+    queryKey: ['payment', id],
+    queryFn: () => api<Payment>(`/payments/${id}`),
+    enabled: id > 0,
+    refetchInterval: options?.poll ? 3000 : false,
+  })
+}
+
+export function useSyncPayment() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api<Payment>(`/payments/${id}/sync`, { method: 'POST' }),
+    onSuccess: (payment) => {
+      client.setQueryData(['payment', payment.id], payment)
+      client.invalidateQueries({ queryKey: ['booking'] })
+      client.invalidateQueries({ queryKey: ['bookings'] })
+    },
+  })
+}
+
+export function usePaymentHistory(params: { page?: number; size?: number }) {
+  return useQuery({
+    queryKey: ['payment-history', params],
+    queryFn: () => api<Page<Payment>>('/payments/history', { query: params }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useMyMemberships() {
+  return useQuery({
+    queryKey: ['my-memberships'],
+    queryFn: () => api<Page<Membership>>('/memberships/me', { query: { size: 50 } }),
   })
 }
