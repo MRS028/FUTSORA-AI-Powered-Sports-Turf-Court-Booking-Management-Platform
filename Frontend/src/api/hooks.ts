@@ -411,14 +411,56 @@ export function useCatalogActions() {
       client.invalidateQueries({ queryKey: [key] })
     }
   }
-  const make = <T>(fn: (input: T) => Promise<unknown>) => useMutation({ mutationFn: fn, onSuccess: refresh })
+  const useAction = <T,>(fn: (input: T) => Promise<unknown>) => useMutation({ mutationFn: fn, onSuccess: refresh })
   return {
-    createVenue: make((body: Schemas['VenueCreate']) => api('/venues', { method: 'POST', body })),
-    updateVenue: make(({ id, ...body }: { id: number } & Schemas['VenueUpdate']) => api(`/venues/${id}`, { method: 'PATCH', body })),
-    savePolicy: make(({ id, ...body }: { id: number } & Schemas['VenuePolicyRequest']) => api(`/venues/${id}/policy`, { method: 'PUT', body })),
-    createCourt: make((body: Schemas['CourtCreate']) => api('/courts', { method: 'POST', body })),
-    updateCourt: make(({ id, ...body }: { id: number } & Schemas['CourtUpdate']) => api(`/courts/${id}`, { method: 'PATCH', body })),
-    createRule: make(({ courtId, ...body }: { courtId: number } & Schemas['PriceRuleCreate']) => api(`/courts/${courtId}/price-rules`, { method: 'POST', body })),
-    deleteRule: make((id: number) => api(`/price-rules/${id}`, { method: 'DELETE' })),
+    createVenue: useAction((body: Schemas['VenueCreate']) => api('/venues', { method: 'POST', body })),
+    updateVenue: useAction(({ id, ...body }: { id: number } & Schemas['VenueUpdate']) => api(`/venues/${id}`, { method: 'PATCH', body })),
+    savePolicy: useAction(({ id, ...body }: { id: number } & Schemas['VenuePolicyRequest']) => api(`/venues/${id}/policy`, { method: 'PUT', body })),
+    createCourt: useAction((body: Schemas['CourtCreate']) => api('/courts', { method: 'POST', body })),
+    updateCourt: useAction(({ id, ...body }: { id: number } & Schemas['CourtUpdate']) => api(`/courts/${id}`, { method: 'PATCH', body })),
+    createRule: useAction(({ courtId, ...body }: { courtId: number } & Schemas['PriceRuleCreate']) => api(`/courts/${courtId}/price-rules`, { method: 'POST', body })),
+    deleteRule: useAction((id: number) => api(`/price-rules/${id}`, { method: 'DELETE' })),
+  }
+}
+
+// ---------- admin: users and memberships ----------
+
+export function useAdminUsers(params: { role?: string; search?: string; page: number }) {
+  return useQuery({
+    queryKey: ['admin-users', params],
+    queryFn: () => api<Page<Schemas['UserResponse']>>('/admin/users', { query: { ...params, size: 10 } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useUpdateUser() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: number } & Schemas['UserUpdateRequest']) =>
+      api<Schemas['UserResponse']>(`/admin/users/${id}`, { method: 'PATCH', body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['admin-users'] }),
+  })
+}
+
+export function useAdminMemberships(page: number) {
+  return useQuery({
+    queryKey: ['admin-memberships', page],
+    queryFn: () => api<Page<Schemas['MembershipResponse']>>('/memberships', { query: { page, size: 10 } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useMembershipActions() {
+  const client = useQueryClient()
+  const refresh = () => client.invalidateQueries({ queryKey: ['admin-memberships'] })
+  return {
+    create: useMutation({
+      mutationFn: (body: Schemas['MembershipCreate']) => api('/memberships', { method: 'POST', body }),
+      onSuccess: refresh,
+    }),
+    remove: useMutation({
+      mutationFn: (id: number) => api(`/memberships/${id}`, { method: 'DELETE' }),
+      onSuccess: refresh,
+    }),
   }
 }
