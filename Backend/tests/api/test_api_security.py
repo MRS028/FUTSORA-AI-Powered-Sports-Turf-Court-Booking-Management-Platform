@@ -73,12 +73,18 @@ STAFF_ROUTES = PLAYER_ROUTES | {
 }
 
 
+# open to guests, but they behave differently for a logged in user (tested in test_chat.py)
+OPTIONAL_LOGIN_ROUTES = {"POST chat"}
+
+
 def routes_of(app) -> tuple[set[str], set[str]]:
     """(public, secured) routes read from the OpenAPI document, as 'METHOD path'."""
     public, secured = set(), set()
     for path, operations in app.openapi()["paths"].items():
         for method, operation in operations.items():
             name = f"{method.upper()} {path.removeprefix('/api/v1/')}"
+            if name in OPTIONAL_LOGIN_ROUTES:
+                continue
             (secured if operation.get("security") else public).add(name)
     return public, secured
 

@@ -54,8 +54,14 @@ async def test_each_role_is_offered_only_its_own_tools(api, shop, llm):  # noqa:
 
     player_tools = {tool.name for tool in llm.calls[0][2]}
     admin_tools = {tool.name for tool in llm.calls[1][2]}
-    # read-only tools only: nothing that creates or cancels
-    assert player_tools == {"find_courts", "free_slots", "price_quote", "booking_status"}
+    # nothing that books, cancels or pays: propose_booking only prepares a Confirm button
+    assert player_tools == {
+        "find_courts",
+        "free_slots",
+        "price_quote",
+        "booking_status",
+        "propose_booking",
+    }
     assert admin_tools == player_tools | {"daily_revenue"}
 
 
@@ -73,6 +79,8 @@ async def test_model_finds_a_court_and_gets_real_free_slots(api, shop, llm, sess
     assert response.json() == {
         "answer": "Court A is free at 09:00.",
         "tools_used": ["find_courts", "free_slots"],
+        "login_required": False,
+        "booking_proposal": None,
     }
     courts = llm.calls[1][1][-1].tool_results[0].result["courts"]
     assert courts[0]["court_id"] == shop["court_id"]
@@ -170,3 +178,96 @@ async def test_only_a_few_tool_calls_run_at_once(api, shop, llm):  # noqa: F811
     results = tool_results(llm)
     assert len(results) == 7  # every call still gets an answer
     assert [("error" in item) for item in results] == [False] * 5 + [True] * 2
+
+
+# ---- guests and booking by chat ----
+
+
+async def test_guest_gets_public_tools_and_login_required_for_private_ones(api, shop, llm):  # noqa: F811
+    day = upcoming(MONDAY)
+    llm.replies = [
+        asks(
+            ("find_courts", {}),
+            ("booking_status", {}),
+            (
+                "propose_booking",
+                {
+                    "court_id": shop["court_id"],
+                    "start_at": f"{day}T10:00",
+                    "end_at": f"{day}T11:00",
+                },
+            ),
+        ),
+        LLMReply(text="Please sign in to book."),
+    ]
+
+    response = await api.post(CHAT, json={"message": "book court A at 10"})
+
+    body = response.json()
+    assert body["login_required"] is True
+    assert body["booking_proposal"] is None
+    results = tool_results(llm)
+    assert "courts" in results[0]
+    assert results[1]["error"] == "login_required"
+    assert results[2]["error"] == "login_required"
+    assert "courts" not in results[1]
+
+
+async def test_guest_still_cannot_use_staff_tools(api, shop, llm):  # noqa: F811
+    llm.replies = [asks(("daily_revenue", {})), LLMReply(text="no")]
+
+    await api.post(CHAT, json={"message": "revenue?"})
+
+    assert tool_results(llm)[0] == {"error": "This tool is not available"}
+
+
+async def test_signed_in_user_gets_a_proposal_and_nothing_is_booked(
+    api, shop, llm, session_factory
+):  # noqa: F811
+    day = upcoming(MONDAY)
+    llm.replies = [
+        asks(
+            (
+                "propose_booking",
+                {
+                    "court_id": shop["court_id"],
+                    "start_at": f"{day}T10:00",
+                    "end_at": f"{day}T11:00",
+                },
+            )
+        ),
+        LLMReply(text="Please check and confirm."),
+    ]
+
+    response = await chat(api, shop)
+
+    proposal = response.json()["booking_proposal"]
+    assert proposal["court_id"] == shop["court_id"]
+    assert proposal["start_at"] == f"{day}T10:00"
+    assert proposal["total_bdt"] and proposal["advance_to_pay_bdt"]
+    assert response.json()["login_required"] is False
+    async with session_factory() as session:
+        assert await session.scalar(select(func.count()).select_from(Booking)) == 0
+
+
+async def test_proposal_for_a_taken_slot_is_an_error_not_a_proposal(api, shop, llm):  # noqa: F811
+    day = upcoming(MONDAY)
+    await book(api, shop, "other", day=day, start=10, end=11)
+    llm.replies = [
+        asks(
+            (
+                "propose_booking",
+                {
+                    "court_id": shop["court_id"],
+                    "start_at": f"{day}T10:00",
+                    "end_at": f"{day}T11:00",
+                },
+            )
+        ),
+        LLMReply(text="That slot is taken."),
+    ]
+
+    response = await chat(api, shop)
+
+    assert response.json()["booking_proposal"] is None
+    assert "error" in tool_results(llm)[0]

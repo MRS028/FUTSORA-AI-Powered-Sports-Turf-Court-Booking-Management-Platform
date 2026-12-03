@@ -37,6 +37,19 @@ async def get_current_user(
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
+async def get_optional_user(
+    session: DbSession,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+) -> User | None:
+    """For public routes that behave better for a logged in user (no token means a guest)."""
+    if credentials is None:
+        return None
+    return await get_current_user(session, credentials)
+
+
+OptionalUser = Annotated[User | None, Depends(get_optional_user)]
+
+
 def require_role(*roles: UserRole) -> Callable[..., Awaitable[User]]:
     """Allow only the given roles. Use as: Depends(require_role(UserRole.ADMIN))."""
 

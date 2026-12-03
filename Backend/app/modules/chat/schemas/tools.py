@@ -23,6 +23,10 @@ class PriceQuoteArgs(BaseModel):
     end_at: datetime
 
 
+class ProposeBookingArgs(PriceQuoteArgs):
+    pass
+
+
 class BookingStatusArgs(BaseModel):
     booking_id: int | None = Field(None, ge=1)
 

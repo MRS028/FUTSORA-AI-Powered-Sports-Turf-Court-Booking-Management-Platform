@@ -1,8 +1,9 @@
-"""The read-only tools. Each one only calls an existing service and shapes the result.
+"""The tools of the assistant. Each one only calls an existing service and shapes the result.
 
 The chat assistant and the MCP server both use these functions.
 
-Nothing here creates, changes or cancels anything. Names, emails and phone numbers are never
+Nothing here creates, changes or cancels anything: propose_booking only prepares a booking that
+the user must confirm with a button. Names, emails and phone numbers are never
 returned, because the result is sent to the LLM provider.
 """
 
@@ -23,6 +24,7 @@ from app.modules.chat.schemas.tools import (
     FindCourtsArgs,
     FreeSlotsArgs,
     PriceQuoteArgs,
+    ProposeBookingArgs,
 )
 from app.modules.courts.schemas.court import CourtFilters
 from app.modules.courts.services.court_service import CourtService
@@ -108,6 +110,37 @@ async def price_quote(session: AsyncSession, user: User | None, args: PriceQuote
         "discount_bdt": str(quote.discount_amount),
         "total_bdt": str(quote.total_price),
         "advance_to_pay_bdt": str(quote.advance_amount),
+    }
+
+
+async def propose_booking(session: AsyncSession, user: User, args: ProposeBookingArgs) -> dict:
+    """Prepare a booking for the user to confirm. This books nothing."""
+    start, end = in_venue_time(args.start_at), in_venue_time(args.end_at)
+    quote = await PricingService(session).quote(args.court_id, start, end, user.id)
+    # every slot of the range must exist and be free, otherwise there is nothing to confirm
+    day_slots = await AvailabilityService(session).day_availability(
+        args.court_id, start.astimezone(get_settings().timezone).date()
+    )
+    chosen = [slot for slot in day_slots if slot.start_at >= start and slot.end_at <= end]
+    if not chosen or chosen[0].start_at != start or chosen[-1].end_at != end:
+        return {"error": "This time range does not match the slots of the court."}
+    if not all(slot.is_available for slot in chosen):
+        return {"error": "Some of these slots are already taken. Check free_slots."}
+    court = await CourtService(session).get_court(args.court_id)
+    venue = await VenueService(session).get_venue(court.venue_id)
+    proposal = {
+        "court_id": court.id,
+        "court": court.name,
+        "venue": venue.name,
+        "start_at": start.astimezone(get_settings().timezone).strftime("%Y-%m-%dT%H:%M"),
+        "end_at": end.astimezone(get_settings().timezone).strftime("%Y-%m-%dT%H:%M"),
+        "total_bdt": str(quote.total_price),
+        "advance_to_pay_bdt": str(quote.advance_amount),
+    }
+    return {
+        "proposal": proposal,
+        "note": "Nothing is booked yet. The user must press the Confirm button shown under "
+        "your answer. Tell the user to check the details and confirm.",
     }
 
 

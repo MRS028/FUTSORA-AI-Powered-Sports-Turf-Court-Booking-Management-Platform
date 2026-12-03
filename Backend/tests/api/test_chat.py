@@ -28,7 +28,12 @@ async def test_chat_sends_history_and_system_prompt(api, llm, player_headers, se
     )
 
     assert response.status_code == 200
-    assert response.json() == {"answer": "We have a futsal turf.", "tools_used": []}
+    assert response.json() == {
+        "answer": "We have a futsal turf.",
+        "tools_used": [],
+        "login_required": False,
+        "booking_proposal": None,
+    }
     system_prompt, messages, _ = llm.calls[0]
     assert "FUTSORA" in system_prompt
     assert "role is player" in system_prompt
@@ -43,8 +48,39 @@ async def test_chat_sends_history_and_system_prompt(api, llm, player_headers, se
     assert log.question == "Any futsal turf?"
 
 
-async def test_chat_needs_login(api, llm):
-    assert (await api.post(CHAT, json={"message": "hi"})).status_code == 401
+async def test_guest_can_ask_for_information_without_login(api, llm):
+    llm.replies = [LLMReply(text="Hello!")]
+
+    response = await api.post(CHAT, json={"message": "hi"})
+
+    assert response.status_code == 200
+    assert "role is guest" in llm.calls[0][0]
+
+
+async def test_guest_questions_are_not_stored(api, llm, session_factory):
+    llm.replies = [LLMReply(text="Hello!")]
+
+    await api.post(CHAT, json={"message": "hi"})
+
+    async with session_factory() as session:
+        assert (await session.scalars(select(ChatLog))).all() == []
+
+
+async def test_bad_token_is_still_refused(api, llm):
+    response = await api.post(
+        CHAT, headers={"Authorization": "Bearer nonsense"}, json={"message": "hi"}
+    )
+
+    assert response.status_code == 401
+
+
+async def test_guests_are_limited_per_ip(api, llm):
+    llm.replies = [LLMReply(text="ok")] * 30
+
+    codes = [(await api.post(CHAT, json={"message": "hi"})).status_code for _ in range(22)]
+
+    assert codes[:20] == [200] * 20
+    assert 429 in codes[20:]
 
 
 @pytest.mark.parametrize(

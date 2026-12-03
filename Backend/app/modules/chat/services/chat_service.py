@@ -10,7 +10,7 @@ from app.integrations.llm.client import LLMClient
 from app.integrations.llm.schemas import LLMReply, Message, ToolResult
 from app.modules.chat.repositories.chat_log_repository import ChatLogRepository
 from app.modules.chat.schemas.chat import ChatRequest
-from app.modules.chat.schemas.reply import ChatResponse
+from app.modules.chat.schemas.reply import BookingProposal, ChatResponse
 from app.modules.chat.services.system_prompt import build_system_prompt
 from app.modules.chat.services.tool_executor import ToolExecutor
 from app.modules.users.models import User
@@ -28,9 +28,9 @@ class ChatService:
         self.embedder = embedder
         self.logs = ChatLogRepository(session)
 
-    async def reply(self, user: User, request: ChatRequest) -> ChatResponse:
+    async def reply(self, user: User | None, request: ChatRequest) -> ChatResponse:
         now = datetime.now(get_settings().timezone)
-        system_prompt = build_system_prompt(now, user.role, request.message)
+        system_prompt = build_system_prompt(now, user.role if user else "guest", request.message)
         messages = [Message(role=item.role, content=item.content) for item in request.history]
         messages.append(Message(role="user", content=request.message))
 
@@ -38,9 +38,15 @@ class ChatService:
         answer = await self._ask_with_tools(system_prompt, messages, tools)
 
         used = list(dict.fromkeys(tools.used))
-        self.logs.add(user.id, request.message, used)
+        if user is not None:  # guests are not stored
+            self.logs.add(user.id, request.message, used)
         await self.session.commit()
-        return ChatResponse(answer=answer.text or NO_ANSWER, tools_used=used)
+        return ChatResponse(
+            answer=answer.text or NO_ANSWER,
+            tools_used=used,
+            login_required=tools.login_required,
+            booking_proposal=BookingProposal(**tools.proposal) if tools.proposal else None,
+        )
 
     async def _ask_with_tools(
         self, system_prompt: str, messages: list[Message], tools: ToolExecutor

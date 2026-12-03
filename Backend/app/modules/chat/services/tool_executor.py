@@ -26,6 +26,7 @@ class Tool:
     arguments: type[BaseModel]
     run: Callable[..., Awaitable[dict]]
     staff_only: bool = False
+    needs_login: bool = False  # guests may call it, but only get 'login required' back
     needs_embedder: bool = False  # RAG tool chalate embedding service lage
 
 
@@ -76,6 +77,20 @@ TOOLS = {
         ),
         Tool(
             _spec(
+                "propose_booking",
+                "Prepare a booking for the user to confirm: it checks the slots and gives the "
+                "price. This does NOT book anything. Use it when the user wants to book, after "
+                "you know the court, the start and the end. A Confirm button appears for the "
+                "user; never say that the booking is done.",
+                {"court_id": COURT_ID, "start_at": DATE_TIME, "end_at": DATE_TIME},
+                ("court_id", "start_at", "end_at"),
+            ),
+            args.ProposeBookingArgs,
+            booking_tools.propose_booking,
+            needs_login=True,
+        ),
+        Tool(
+            _spec(
                 "booking_status",
                 "Status and payments of the current user's bookings. Call it without "
                 "booking_id to get the latest bookings; do not ask the user for an id first.",
@@ -83,6 +98,7 @@ TOOLS = {
             ),
             args.BookingStatusArgs,
             booking_tools.booking_status,
+            needs_login=True,
         ),
         Tool(
             _spec(
@@ -114,17 +130,19 @@ TOOLS = {
 
 class ToolExecutor:
     def __init__(
-        self, session: AsyncSession, user: User, embedder: EmbeddingClient | None = None
+        self, session: AsyncSession, user: User | None, embedder: EmbeddingClient | None = None
     ) -> None:
         self.session = session
-        self.user = user
+        self.user = user  # None for a guest
         self.embedder = embedder
         self.used: list[str] = []
+        self.login_required = False
+        self.proposal: dict | None = None
 
     def _allowed(self, tool: Tool) -> bool:
         if tool.needs_embedder and self.embedder is None:
             return False  # knowledge base set kora nai
-        return not tool.staff_only or is_staff(self.user)
+        return not tool.staff_only or (self.user is not None and is_staff(self.user))
 
     def specs(self) -> list[ToolSpec]:
         # player ke staff er tool dekhaoi hoy na
@@ -136,6 +154,11 @@ class ToolExecutor:
         # dekhano na holeo model naam bole dite pare, tai ekhaneo role check
         if tool is None or not self._allowed(tool):
             return {"error": "This tool is not available"}
+
+        if tool.needs_login and self.user is None:
+            # the server decides, whatever the model says: no login, no booking data
+            self.login_required = True
+            return {"error": "login_required", "message": "The user must sign in first."}
 
         try:
             arguments = tool.arguments.model_validate(call.arguments)
@@ -157,5 +180,7 @@ class ToolExecutor:
         except AppError as error:
             result = {"error": error.message}
 
+        if call.name == "propose_booking" and "proposal" in result:
+            self.proposal = result["proposal"]  # the controller sends it to the Confirm button
         self.used.append(call.name)
         return result
