@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AdminHeader, Chips, Pager } from '@/components/admin/parts'
+import { NewBookingButton } from '@/pages/admin/NewBooking'
 import { EmptyState, ErrorState } from '@/components/common/states'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { ApiError } from '@/api/client'
@@ -70,7 +71,9 @@ export function AdminBookingsPage() {
 
   return (
     <div>
-      <AdminHeader title="Bookings" text="All bookings. Confirm, complete or cancel them and record cash payments." />
+      <AdminHeader title="Bookings" text="All bookings. Confirm, complete or cancel them and record cash payments.">
+        <NewBookingButton />
+      </AdminHeader>
       <div className="mb-5"><Chips value={status} options={FILTERS} onChange={(value) => { setStatus(value); setPage(1) }} /></div>
 
       {error ? (
