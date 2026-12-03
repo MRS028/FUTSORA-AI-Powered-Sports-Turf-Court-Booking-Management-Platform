@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from './client'
 import type {
   Booking,
+  ChatReply,
   Checkout,
   Court,
   Membership,
@@ -204,5 +205,14 @@ export function useMyMemberships() {
   return useQuery({
     queryKey: ['my-memberships'],
     queryFn: () => api<Page<Membership>>('/memberships/me', { query: { size: 50 } }),
+  })
+}
+
+// ---- AI assistant ----
+
+export function useChat() {
+  return useMutation({
+    mutationFn: (data: Schemas['ChatRequest']) =>
+      api<ChatReply>('/chat', { method: 'POST', body: data }),
   })
 }

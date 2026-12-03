@@ -1,6 +1,7 @@
 import { Outlet, ScrollRestoration } from 'react-router'
 import { Navbar } from './Navbar'
 import { Footer } from './Footer'
+import { ChatWidget } from '@/components/chat/ChatWidget'
 
 export function AppLayout() {
   return (
@@ -10,6 +11,7 @@ export function AppLayout() {
         <Outlet />
       </main>
       <Footer />
+      <ChatWidget />
       <ScrollRestoration />
     </div>
   )
