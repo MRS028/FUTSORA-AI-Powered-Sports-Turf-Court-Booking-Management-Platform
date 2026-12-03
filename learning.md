@@ -736,6 +736,38 @@ migration, seed, ingest, login, dashboard, MCP সব কাজ করেছে�
 **Admin page লুকালেই কি নিরাপদ?** না। লুকানো শুধু সুবিধা; নিরাপত্তা backend-এর role check-এ।
 **Type generate কেন?** Frontend আর backend-এর মধ্যে চুক্তি (contract) যন্ত্র দিয়ে মেলানো যায়।
 
+## Phase 15b: Email নিশ্চিতকরণ আর booking মেইল
+
+### ১. কী করলাম
+
+- Register করলে ইমেইলে একটা link যায়। Link-এ ক্লিক না করলে login হয় না (`EMAIL_NOT_VERIFIED`)।
+- Booking confirmed হলে (অনলাইন payment, নগদ payment বা staff-এর action) গ্রাহকের কাছে বিস্তারিত মেইল যায়।
+- `POST /auth/verify-email` আর `POST /auth/resend-verification`; frontend-এ `/verify-email` পেজ।
+
+### ২. নিরাপত্তার সিদ্ধান্ত
+
+1. **Link-এর token আলাদা ধরনের JWT** (`typ=email_verify`)। Login token হিসেবে চলে না, উল্টোটাও না।
+2. Token-এ ইমেইল থাকে, তাই ইমেইল বদলালে পুরনো link অচল।
+3. **ইমেইল আছে কি না বোঝা যায় না:** ভুল password-এ আগের মতোই "Incorrect email or password"।
+   `EMAIL_NOT_VERIFIED` শুধু সঠিক password দিলে। Resend সবসময় একই উত্তর দেয়, ঘণ্টায় ৩টি সীমা।
+4. মেইলের HTML-এ ব্যবহারকারীর লেখা escape করা (নামে `<b>` দিলে tag হয়ে যায় না)।
+5. **মেইল পাঠানো commit-এর পরে।** Rollback হলে ভুয়া confirmation যায় না (SQLAlchemy `after_commit` event)।
+6. SMTP বিগড়ালে শুধু log; registration বা payment ভাঙে না। Password কখনো log-এ যায় না।
+
+### ৩. ভুল আর শিক্ষা
+
+- `.env`-এ SSLCommerz-এর নাম আমাদের নামের সাথে মেলেনি (`SSLCOMMERZ_SUCCESS_URL` ইত্যাদি) আর একই key দুইবার ছিল।
+  পরিষ্কার করলাম; কোড পড়ে `PAYMENT_*_URL`। Credential ঠিক কি না sandbox-এ আসল session খুলে যাচাই করেছি।
+- `.env`-এর আসল মান test-এ ঢুকে পড়ছিল (যেমন FRONTEND_URL), তাতে ১০টা test ভাঙল। তাই test-এর `app` fixture এখন
+  এই মানগুলো খালি করে, আর SMTP নকল।
+- Gmail-এ সাধারণ password চলে না; **App password** লাগে।
+
+### Viva-র জন্য প্রশ্ন
+
+**Email verification কেন?** ভুয়া বা অন্যের ইমেইলে account খোলা ঠেকাতে, আর ঠিক ঠিকানায় যোগাযোগ নিশ্চিত করতে।
+**Token কেন database-এ রাখিনি?** সই করা JWT-তে মেয়াদ আর ইমেইল থাকে, আলাদা table লাগে না; একবার-ব্যবহারের নিয়ম লাগে না
+কারণ আবার খুললেও ফল একই (idempotent)।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।

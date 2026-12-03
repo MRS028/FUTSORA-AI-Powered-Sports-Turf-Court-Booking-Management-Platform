@@ -62,6 +62,20 @@ export function useRegister() {
   })
 }
 
+export function useVerifyEmail() {
+  return useMutation({
+    mutationFn: (token: string) =>
+      api<Schemas['MessageResponse']>('/auth/verify-email', { method: 'POST', body: { token } }),
+  })
+}
+
+export function useResendVerification() {
+  return useMutation({
+    mutationFn: (email: string) =>
+      api<Schemas['MessageResponse']>('/auth/resend-verification', { method: 'POST', body: { email } }),
+  })
+}
+
 // ---- venues and courts (public) ----
 
 export function useVenues(params: { search?: string; area?: string; page?: number; size?: number }) {

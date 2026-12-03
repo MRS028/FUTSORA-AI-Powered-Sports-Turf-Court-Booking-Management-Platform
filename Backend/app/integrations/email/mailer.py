@@ -54,4 +54,5 @@ async def send_email(to: str, subject: str, text: str, html: str) -> bool:
     except Exception:  # noqa: BLE001 - any SMTP or network error ends up here
         logger.exception("Could not send email to %s", to)
         return False
+    logger.info("Email sent to %s: %s", to, subject)
     return True

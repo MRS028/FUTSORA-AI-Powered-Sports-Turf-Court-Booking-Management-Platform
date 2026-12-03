@@ -13,6 +13,7 @@ import { BookingDetailPage } from '@/pages/BookingDetail'
 import { PaymentResultPage } from '@/pages/PaymentResult'
 import { ProfilePage } from '@/pages/Profile'
 import { AdminLayout } from '@/components/admin/AdminLayout'
+import { VerifyEmailPage } from '@/pages/VerifyEmail'
 import { OverviewPage } from '@/pages/admin/Overview'
 import { AdminBookingsPage } from '@/pages/admin/Bookings'
 import { DailyReportPage } from '@/pages/admin/DailyReport'
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
       { path: '/courts/:id', element: <CourtDetailPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
+      { path: '/verify-email', element: <VerifyEmailPage /> },
       {
         element: <RequireAuth />,
         children: [

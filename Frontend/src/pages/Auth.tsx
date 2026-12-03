@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -6,26 +7,11 @@ import { z } from 'zod'
 import { Loader2 } from 'lucide-react'
 import { useLogin, useRegister } from '@/api/hooks'
 import { ApiError } from '@/api/client'
-import { LogoMark } from '@/components/brand/Logo'
+import { AuthShell } from '@/components/auth/AuthShell'
+import { CheckInbox } from '@/components/auth/CheckInbox'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-
-function AuthShell({ title, text, children, footer }: { title: string; text: string; children: React.ReactNode; footer: React.ReactNode }) {
-  return (
-    <div className="relative grid min-h-[calc(100svh-4rem)] place-items-center overflow-hidden px-4 py-12">
-      <div className="bg-grid absolute inset-0" />
-      <div className="absolute top-1/4 left-1/2 size-96 -translate-x-1/2 rounded-full bg-primary/15 blur-3xl" />
-      <div className="glass relative w-full max-w-md rounded-3xl p-8 shadow-2xl">
-        <LogoMark className="mb-5 size-11" />
-        <h1 className="text-2xl font-bold">{title}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{text}</p>
-        <div className="mt-6">{children}</div>
-        <p className="mt-6 text-center text-sm text-muted-foreground">{footer}</p>
-      </div>
-    </div>
-  )
-}
 
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
   return (
@@ -47,6 +33,7 @@ export function LoginPage() {
   const location = useLocation()
   const login = useLogin()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
+  const [unverified, setUnverified] = useState<string | null>(null)
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(loginSchema) })
 
   const onSubmit = handleSubmit((values) =>
@@ -55,9 +42,15 @@ export function LoginPage() {
         toast.success('Welcome back')
         navigate(from, { replace: true })
       },
-      onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Login failed'),
+      onError: (error) => {
+        // the password was right but the email link was not clicked yet
+        if (error instanceof ApiError && error.code === 'EMAIL_NOT_VERIFIED') setUnverified(values.email)
+        else toast.error(error instanceof ApiError ? error.message : 'Login failed')
+      },
     }),
   )
+
+  if (unverified) return <CheckInbox email={unverified} title="Confirm your email first" onBack={() => setUnverified(null)} />
 
   return (
     <AuthShell
@@ -88,24 +81,20 @@ const registerSchema = z.object({
 })
 
 export function RegisterPage() {
-  const navigate = useNavigate()
   const signUp = useRegister()
-  const login = useLogin()
+  const [sentTo, setSentTo] = useState<string | null>(null)
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(registerSchema) })
 
   const onSubmit = handleSubmit((values) =>
     signUp.mutate(values, {
-      onSuccess: () =>
-        // sign the new user in right away
-        login.mutate(
-          { email: values.email, password: values.password },
-          { onSuccess: () => { toast.success('Account created'); navigate('/') } },
-        ),
+      // no auto login: the account is active only after the link in the email is clicked
+      onSuccess: () => setSentTo(values.email),
       onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Could not create the account'),
     }),
   )
 
-  const busy = signUp.isPending || login.isPending
+  const busy = signUp.isPending
+  if (sentTo) return <CheckInbox email={sentTo} title="Check your inbox" />
   return (
     <AuthShell
       title="Create your account"

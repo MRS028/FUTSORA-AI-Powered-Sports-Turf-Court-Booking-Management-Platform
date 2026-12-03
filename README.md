@@ -624,6 +624,37 @@ CORS for that one origin and sends the payment gateway redirects back to `/payme
 Not verified: a real SSLCommerz checkout from the browser (no store credentials were available).
 The pages were checked against the local API with demo data; there are no automated frontend tests yet.
 
+## Email (account confirmation and booking mail)
+
+The API sends two emails through SMTP (Gmail works with an app password):
+
+1. **Account confirmation.** After sign up the user gets a link (`FRONTEND_URL/verify-email?token=...`).
+   The account cannot log in until the link is opened. Wrong password still answers "Incorrect email or
+   password"; only a correct password with an unconfirmed email answers `EMAIL_NOT_VERIFIED` (403), so
+   nobody can use the login to find out which emails are registered.
+2. **Booking confirmation.** When a booking becomes confirmed (online payment, cash payment or a staff
+   action) the customer gets the details. It is sent only after the database commit, never for a
+   rolled back change.
+
+Endpoints: `POST /auth/verify-email` (token in body, safe to use twice) and `POST /auth/resend-verification`
+(always answers 202 with the same text, 3 per hour per IP and email).
+
+The link token is a signed JWT with a different type than a login token, expires after
+`EMAIL_VERIFY_HOURS` (24) and carries the email, so an old link stops working if the email changes.
+A mail problem is logged and never breaks registration or a payment.
+
+Settings: `SMTP_HOST`, `SMTP_PORT` (587 STARTTLS or 465 SSL), `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`.
+For Gmail create an app password (Google account, Security, 2-step verification, App passwords); the normal
+password does not work. All four are required in production. In development without SMTP the mail text
+(with the link) is written to the API log instead.
+
+Accounts made by `scripts.seed` and `scripts.create_admin` are marked confirmed, and so are accounts that
+existed before this feature (migration 0004).
+
+Verified: tests with a fake mail server (link flow, expired and wrong links, no login before
+confirming, resend limits, escaped HTML, mail only after commit), and a real send through Gmail SMTP.
+Not verified: the look of the mail in every mail app.
+
 ## Database
 
 PostgreSQL 17 with the `vector` and `btree_gist` extensions. The schema is managed only
