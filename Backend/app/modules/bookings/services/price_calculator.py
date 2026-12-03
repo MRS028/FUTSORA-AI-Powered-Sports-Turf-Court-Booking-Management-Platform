@@ -1,11 +1,12 @@
 """All price calculation lives here. Money is always Decimal, never float."""
 
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
 from app.modules.courts.models import DayType, PriceRule
+from app.modules.pricing.models import PriceAdjustment
 
 CENT = Decimal("0.01")
 
@@ -38,3 +39,13 @@ def slot_price(
         if rule.start_time <= clock and (until_midnight or clock < rule.end_time):
             return rule.price
     return base_price
+
+
+def apply_adjustments(price: Decimal, adjustments: Sequence[PriceAdjustment], day: date) -> Decimal:
+    """Raise or lower a slot price with the offers and increases that cover this day."""
+    percent = sum(
+        (a.signed_percent for a in adjustments if a.valid_from <= day <= a.valid_to), Decimal(0)
+    )
+    if percent == 0:
+        return price
+    return max(round_money(price + price * percent / 100), Decimal("0.00"))

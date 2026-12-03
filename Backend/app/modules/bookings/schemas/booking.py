@@ -74,6 +74,7 @@ class QuoteResponse(BaseModel):
     currency: str = "BDT"
     slots: list[SlotPrice]
     subtotal: Decimal
+    price_notes: list[str] = []  # offers or price increases already inside the slot prices
     discount_percent: Decimal
     discount_amount: Decimal
     total_price: Decimal

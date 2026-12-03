@@ -26,6 +26,7 @@ from app.modules.payments.controllers import (
     refund_controller,
     sslcommerz_controller,
 )
+from app.modules.pricing.controllers import price_adjustment_controller
 from app.modules.reports.controllers import (
     admin_list_controller,
     dashboard_controller,
@@ -80,6 +81,7 @@ def create_app() -> FastAPI:
         court_controller.price_rule_router,
         court_controller.admin_router,
         membership_controller.router,
+        price_adjustment_controller.router,
         booking_controller.router,
         booking_controller.slot_router,
         customer_controller.router,

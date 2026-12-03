@@ -135,6 +135,118 @@ async def test_quote_uses_weekend_rule_and_membership_discount(api, shop):
     assert guest["total_price"] == "2500.00"
 
 
+ADJUSTMENTS = "/api/v1/price-adjustments"
+
+
+async def add_adjustment(api, shop, **fields):
+    day = upcoming(FRIDAY)
+    data = {
+        "venue_id": shop["venue_id"],
+        "name": "Eid special",
+        "kind": "increase",
+        "percent": "20",
+        "valid_from": day.isoformat(),
+        "valid_to": day.isoformat(),
+        **fields,
+    }
+    return await api.post(ADJUSTMENTS, headers=shop["headers"]["admin"], json=data)
+
+
+async def test_price_increase_and_discount_change_the_slot_prices(api, shop):
+    friday, monday = upcoming(FRIDAY), upcoming(MONDAY)
+    increase = await add_adjustment(api, shop)
+    discount = await add_adjustment(
+        api, shop, name="Monday offer", kind="discount", percent="10",
+        valid_from=monday.isoformat(), valid_to=monday.isoformat(),
+    )  # fmt: skip
+    player = shop["headers"]["player"]
+
+    on_friday = (await api.post(QUOTE, headers=player, json=body(shop, friday, 17, 19))).json()
+    on_monday = (await api.post(QUOTE, headers=player, json=body(shop, monday, 10, 11))).json()
+    slots = await api.get(
+        f"/api/v1/courts/{shop['court_id']}/slots", params={"date": friday.isoformat()}
+    )
+
+    assert increase.status_code == discount.status_code == 201
+    assert [slot["price"] for slot in on_friday["slots"]] == ["1200.00", "1800.00"]
+    assert on_friday["price_notes"] == ["Eid special (+20%)"]
+    assert on_monday["total_price"] == "900.00"
+    assert on_monday["price_notes"] == ["Monday offer (-10%)"]
+    assert slots.json()[0]["price"] == "1200.00"  # the slot list shows the new price too
+
+
+async def test_adjustment_is_limited_to_its_court_dates_and_active_flag(api, shop):
+    friday = upcoming(FRIDAY)
+    admin, player = shop["headers"]["admin"], shop["headers"]["player"]
+    other_court = (
+        await api.post(
+            "/api/v1/courts",
+            headers=admin,
+            json={
+                "venue_id": shop["venue_id"],
+                "name": "Court B",
+                "sport_type": "futsal",
+                "capacity": 12,
+                "base_price": "1000",
+            },
+        )
+    ).json()["id"]
+    created = (await add_adjustment(api, shop, court_id=other_court, kind="discount")).json()
+    request = body(shop, friday, 10, 11)
+
+    first = (await api.post(QUOTE, headers=player, json=request)).json()  # court A: untouched
+    request["court_id"] = other_court
+    cheaper = (await api.post(QUOTE, headers=player, json=request)).json()
+    await api.patch(f"{ADJUSTMENTS}/{created['id']}", headers=admin, json={"is_active": False})
+    switched_off = (await api.post(QUOTE, headers=player, json=request)).json()
+
+    assert first["total_price"] == "1000.00"
+    assert cheaper["total_price"] == "800.00"
+    assert switched_off["total_price"] == "1000.00"
+
+
+async def test_membership_discount_is_taken_after_the_adjustment(api, shop):
+    friday = upcoming(FRIDAY)
+    await add_adjustment(api, shop, kind="increase", percent="50")
+    await api.post(
+        "/api/v1/memberships",
+        headers=shop["headers"]["admin"],
+        json={
+            "user_id": shop["users"]["player"].id,
+            "venue_id": shop["venue_id"],
+            "discount_percent": "10",
+            "valid_from": date.today().isoformat(),
+            "valid_to": (date.today() + timedelta(days=60)).isoformat(),
+        },
+    )
+
+    quote = (
+        await api.post(QUOTE, headers=shop["headers"]["player"], json=body(shop, friday, 10, 11))
+    ).json()
+
+    assert quote["subtotal"] == "1500.00"
+    assert quote["total_price"] == "1350.00"
+
+
+async def test_adjustment_input_is_checked_and_only_admins_may_manage_it(api, shop):
+    day = upcoming(FRIDAY).isoformat()
+    too_big = await add_adjustment(api, shop, kind="discount", percent="150")
+    backwards = await add_adjustment(api, shop, valid_from=day, valid_to="2000-01-01")
+    wrong_court = await add_adjustment(api, shop, court_id=999999)
+    by_staff = await api.post(
+        ADJUSTMENTS, headers=shop["headers"]["staff"], json={"venue_id": shop["venue_id"]}
+    )
+    listed = await api.get(
+        ADJUSTMENTS, headers=shop["headers"]["admin"], params={"venue_id": shop["venue_id"]}
+    )
+
+    assert too_big.status_code == 422
+    assert backwards.status_code == 422
+    assert wrong_court.status_code == 404
+    assert by_staff.status_code == 403
+    assert listed.json()["total"] == 0
+
+
 async def test_booked_slot_is_shown_as_unavailable(api, shop):
     day = upcoming(MONDAY)
     url = f"/api/v1/courts/{shop['court_id']}/slots"

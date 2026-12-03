@@ -7,6 +7,7 @@ from app.modules.courts import models as courts
 from app.modules.knowledge import models as knowledge
 from app.modules.memberships import models as memberships
 from app.modules.payments import models as payments
+from app.modules.pricing import models as pricing
 from app.modules.users import models as users
 from app.modules.venues import models as venues
 
@@ -18,6 +19,7 @@ __all__ = [
     "knowledge",
     "memberships",
     "payments",
+    "pricing",
     "users",
     "venues",
 ]

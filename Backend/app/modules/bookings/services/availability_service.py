@@ -28,12 +28,13 @@ class AvailabilityService:
         # ek query te puro diner booking ani, protita slot er jonno alada query na
         taken = await self.bookings.find_taken(court.id, slots[0][0], slots[-1][1])
         now = datetime.now(UTC)
+        adjustments = await self.pricing.adjustments_between(court, slots[0][0], slots[-1][0])
 
         return [
             SlotResponse(
                 start_at=start,
                 end_at=end,
-                price=self.pricing.price_of_slot(court, start),
+                price=self.pricing.price_of_slot(court, start, adjustments),
                 is_available=start > now
                 and not any(item.start_at < end and item.end_at > start for item in taken),
             )
