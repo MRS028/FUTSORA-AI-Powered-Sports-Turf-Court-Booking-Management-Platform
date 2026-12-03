@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Query
 
 from app.core.dependencies import require_role
@@ -18,8 +20,10 @@ router = APIRouter(
 async def list_customers(
     service: UserServiceDep,
     params: Pagination,
-    search: str | None = Query(None, max_length=100, description="name, email or phone"),
-    ids: list[int] | None = Query(None, max_length=100, description="look up these user ids"),
+    search: Annotated[str | None, Query(max_length=100, description="name, email or phone")] = None,
+    ids: Annotated[
+        list[int] | None, Query(max_length=100, description="look up these user ids")
+    ] = None,
 ) -> Page[CustomerResponse]:
     if ids:
         # lookup by id (to show names in booking lists): any role, so old accounts still resolve

@@ -297,8 +297,9 @@ async def test_staff_can_search_customers_but_players_cannot(api, shop):
 async def test_staff_can_look_up_names_by_id(api, shop):
     ids = [shop["users"]["player"].id, shop["users"]["staff"].id]
 
-    found = await api.get("/api/v1/customers", headers=shop["headers"]["staff"], params={"ids": ids})
-    forbidden = await api.get("/api/v1/customers", headers=shop["headers"]["player"], params={"ids": ids})
+    url = "/api/v1/customers"
+    found = await api.get(url, headers=shop["headers"]["staff"], params={"ids": ids})
+    forbidden = await api.get(url, headers=shop["headers"]["player"], params={"ids": ids})
 
     assert sorted(item["id"] for item in found.json()["items"]) == sorted(ids)
     assert forbidden.status_code == 403

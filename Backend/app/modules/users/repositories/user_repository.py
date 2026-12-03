@@ -1,6 +1,6 @@
 """Database queries for users."""
 
-from sqlalchemy import or_, select
+from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db_utils import paginate
@@ -29,7 +29,7 @@ class UserRepository:
         search: str | None = None,
         ids: list[int] | None = None,
     ) -> tuple[list[User], int]:
-        filters = []
+        filters: list[ColumnElement[bool]] = []
         if ids:
             filters.append(User.id.in_(ids))
         if role is not None:

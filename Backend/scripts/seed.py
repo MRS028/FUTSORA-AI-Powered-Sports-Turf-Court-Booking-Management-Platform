@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.database import close_database, get_session_factory
 from app.core.security import hash_password
+from app.integrations.storage.cloudinary import CloudinaryStore
 from app.models import Base  # noqa: F401  (loads all models before the first query)
 from app.modules.courts.models import Court, DayType, PriceRule, SportType
 from app.modules.memberships.models import Membership
@@ -51,6 +52,130 @@ DEMO_VENUES: list[dict[str, Any]] = [
         "courts": [
             ("Badminton 1", SportType.BADMINTON, 4, "500"),
             ("Badminton 2", SportType.BADMINTON, 4, "500"),
+        ],
+    },
+    {
+        "name": "Demo Green Valley Sports Complex",
+        "area": "Dhanmondi",
+        "address": "Demo address, Road 0, Dhanmondi, Dhaka",
+        "open_time": time(7),
+        "close_time": time(22),
+        "slot_minutes": 90,
+        "courts": [
+            ("Football Ground 1", SportType.FOOTBALL, 22, "4000"),
+            ("Futsal Court", SportType.FUTSAL, 12, "1800"),
+        ],
+    },
+    {
+        "name": "Demo Banani Futsal Hub",
+        "area": "Banani",
+        "address": "Demo address, Road 0, Banani, Dhaka",
+        "open_time": time(6),
+        "close_time": time(0),
+        "slot_minutes": 90,
+        "courts": [
+            ("Hub Turf 1", SportType.FUTSAL, 12, "2000"),
+            ("Hub Turf 2", SportType.FUTSAL, 12, "2000"),
+            ("Hub Turf 3", SportType.FUTSAL, 10, "1700"),
+        ],
+    },
+    {
+        "name": "Demo Gulshan Badminton Club",
+        "area": "Gulshan",
+        "address": "Demo address, Avenue 0, Gulshan, Dhaka",
+        "open_time": time(8),
+        "close_time": time(23),
+        "slot_minutes": 90,
+        "courts": [
+            ("Court 1", SportType.BADMINTON, 4, "700"),
+            ("Court 2", SportType.BADMINTON, 4, "700"),
+            ("Court 3", SportType.BADMINTON, 4, "600"),
+        ],
+    },
+    {
+        "name": "Demo Mohammadpur Cricket Nets",
+        "area": "Mohammadpur",
+        "address": "Demo address, Town Hall, Mohammadpur, Dhaka",
+        "open_time": time(6),
+        "close_time": time(21),
+        "slot_minutes": 90,
+        "courts": [
+            ("Net Ground A", SportType.CRICKET, 14, "2200"),
+            ("Net Ground B", SportType.CRICKET, 14, "2000"),
+        ],
+    },
+    {
+        "name": "Demo Bashundhara Arena",
+        "area": "Bashundhara",
+        "address": "Demo address, Block 0, Bashundhara R/A, Dhaka",
+        "open_time": time(7),
+        "close_time": time(23, 30),
+        "slot_minutes": 90,
+        "courts": [
+            ("Main Football Turf", SportType.FOOTBALL, 22, "4500"),
+            ("Futsal Turf", SportType.FUTSAL, 12, "2200"),
+            ("Badminton 1", SportType.BADMINTON, 4, "650"),
+        ],
+    },
+    {
+        "name": "Demo Chattogram Port Turf",
+        "area": "Agrabad",
+        "address": "Demo address, Agrabad C/A, Chattogram",
+        "open_time": time(6),
+        "close_time": time(22, 30),
+        "slot_minutes": 90,
+        "courts": [
+            ("Port Turf 1", SportType.FOOTBALL, 22, "3200"),
+            ("Port Futsal", SportType.FUTSAL, 12, "1500"),
+        ],
+    },
+    {
+        "name": "Demo Sylhet Hills Ground",
+        "area": "Zindabazar",
+        "address": "Demo address, Zindabazar, Sylhet",
+        "open_time": time(6),
+        "close_time": time(21),
+        "slot_minutes": 90,
+        "courts": [
+            ("Hills Cricket Ground", SportType.CRICKET, 16, "2400"),
+            ("Hills Futsal", SportType.FUTSAL, 12, "1400"),
+        ],
+    },
+    {
+        "name": "Demo Rajshahi Padma Sports Park",
+        "area": "Shaheb Bazar",
+        "address": "Demo address, Shaheb Bazar, Rajshahi",
+        "open_time": time(6),
+        "close_time": time(22, 30),
+        "slot_minutes": 90,
+        "courts": [
+            ("Padma Football Field", SportType.FOOTBALL, 22, "2800"),
+            ("Padma Badminton 1", SportType.BADMINTON, 4, "450"),
+        ],
+    },
+    {
+        "name": "Demo Khulna Riverside Futsal",
+        "area": "Sonadanga",
+        "address": "Demo address, Sonadanga, Khulna",
+        "open_time": time(7),
+        "close_time": time(22),
+        "slot_minutes": 90,
+        "courts": [
+            ("Riverside Turf 1", SportType.FUTSAL, 12, "1300"),
+            ("Riverside Turf 2", SportType.FUTSAL, 12, "1300"),
+        ],
+    },
+    {
+        "name": "Demo Uttara Pro Cricket Academy",
+        "area": "Uttara",
+        "address": "Demo address, Sector 0, Uttara, Dhaka",
+        "open_time": time(6),
+        "close_time": time(22, 30),
+        "slot_minutes": 90,
+        "courts": [
+            ("Academy Turf 1", SportType.CRICKET, 16, "2600"),
+            ("Academy Turf 2", SportType.CRICKET, 16, "2600"),
+            ("Academy Badminton", SportType.BADMINTON, 4, "550"),
         ],
     },
 ]
@@ -92,6 +217,34 @@ async def seed_venues(session: AsyncSession, created: dict[str, int]) -> list[Ve
         for name, sport, capacity, price in data["courts"]:
             await seed_court(session, venue.id, name, sport, capacity, Decimal(price), created)
     return venues
+
+
+async def seed_photos(session: AsyncSession, venues: list[Venue], created: dict[str, int]) -> None:
+    """Draw and upload demo pictures for venues and courts that have none (needs Cloudinary)."""
+    settings = get_settings()
+    if not settings.cloudinary_enabled:
+        print("Cloudinary is not set in .env: venues are created without pictures.")
+        return
+    from scripts.demo_images import make_image  # Pillow is a dev dependency
+
+    store = CloudinaryStore(settings)
+    sport_pictures: dict[str, str] = {}  # one picture per sport is enough for the courts
+    for venue in venues:
+        courts = list(await session.scalars(select(Court).where(Court.venue_id == venue.id)))
+        if venue.image_url is None and courts:
+            sport = str(courts[0].sport_type)
+            picture = make_image(venue.name.removeprefix("Demo "), f"{venue.area} - {sport}", sport)
+            venue.image_url = await store.upload(picture, f"venue-{venue.id}.jpg")
+            created["photos"] += 1
+        for court in courts:
+            if court.image_url is not None:
+                continue
+            sport = str(court.sport_type)
+            if sport not in sport_pictures:
+                picture = make_image(f"{sport.title()} court", "FUTSORA demo", sport)
+                sport_pictures[sport] = await store.upload(picture, f"court-{sport}.jpg")
+                created["photos"] += 1
+            court.image_url = sport_pictures[sport]
 
 
 async def seed_court(
@@ -169,10 +322,14 @@ async def seed_users(
         created["memberships"] += 1
 
 
-async def seed(session: AsyncSession, password: str | None) -> dict[str, int]:
+async def seed(
+    session: AsyncSession, password: str | None, with_photos: bool = False
+) -> dict[str, int]:
     """Create what is missing and return how many records were created."""
-    created = {"venues": 0, "courts": 0, "users": 0, "memberships": 0}
+    created = {"venues": 0, "courts": 0, "users": 0, "memberships": 0, "photos": 0}
     venues = await seed_venues(session, created)
+    if with_photos:  # uploads to Cloudinary, so the tests leave it off
+        await seed_photos(session, venues, created)
     if password:
         await seed_users(session, password, venues, created)
     await session.commit()  # sob ekta transaction e, majhpothe fail korle kichui thakbe na
@@ -192,7 +349,7 @@ async def main() -> int:
 
     try:
         async with get_session_factory()() as session:
-            created = await seed(session, password)
+            created = await seed(session, password, with_photos=True)
     finally:
         await close_database()
 
