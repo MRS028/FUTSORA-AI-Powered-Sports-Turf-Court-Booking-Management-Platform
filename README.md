@@ -600,8 +600,9 @@ Open <http://localhost:5173>. The dev server proxies `/api` to the API on port 8
 | Area | Pages |
 |---|---|
 | Public | landing, venues, venue detail, courts, court detail with live slots, sign in, register |
-| Customer | book a court (server-side price quote), pay, my bookings, booking detail and cancel, profile, AI assistant chat |
-| Staff | bookings (status changes, cash and offline payments), daily report |
+| Customer | book a court (server-side price quote), pay, my bookings, booking detail and cancel, profile |
+| Assistant | open to everyone for information; booking asks to sign in and needs a click on Confirm |
+| Staff | bookings (status changes, cash and offline payments, booking for a walk-in customer), daily report |
 | Admin | overview dashboard with charts, payments (review, refund), refunds, venues and courts, prices and policy, users and memberships |
 
 Design: dark "stadium night" theme with a light theme, switch in the navbar.
@@ -621,8 +622,30 @@ Deploying the frontend on its own (for example Vercel): set `VITE_API_URL` to th
 CORS for that one origin and sends the payment gateway redirects back to `/payment/result`.
 `Frontend/vercel.json` rewrites every path to `index.html` so page refreshes work.
 
-Not verified: a real SSLCommerz checkout from the browser (no store credentials were available).
-The pages were checked against the local API with demo data; there are no automated frontend tests yet.
+Tests: `npm test` in `Frontend/` (Vitest: API client, formatting, the check-your-inbox screen).
+Not verified: a full SSLCommerz sandbox checkout with a card in the browser. The pages were checked by hand
+against the local API with demo data.
+
+## Slots, assistant for guests and photos
+
+**90 minute slots.** Every slot is 90 minutes. `slot_minutes` defaults to 90 and the opening hours must be a
+whole number of slots (06:00 to 00:00 is 12 slots; 06:00 to 23:00 is not allowed). Migration 0005 moved the
+existing venues to 90 minutes and shortened a closing time that did not fit. Old bookings made on a 60 minute
+grid are not changed. The API still accepts another `slot_minutes`; the admin screen fixes it to 90.
+
+**Assistant for guests.** `POST /chat` works without a login, limited to 20 questions a minute per IP (per user
+when logged in). Guests can ask about venues, free slots, prices and rules. For booking or "my bookings" the
+server returns `login_required: true` and the widget shows a Sign in button; the model cannot get any booking
+data for a guest because the server blocks those tools. For a signed in user the tool `propose_booking` only
+checks the slots and returns a proposal. **Nothing is booked until the user presses Confirm**, which calls the
+normal `POST /bookings` (the server checks the slot and calculates the price again). The assistant can never
+create a booking or take money by itself. Guest questions are not stored.
+
+**Photos (Cloudinary).** Admins upload a venue or court photo with `POST /uploads/images` (JPEG, PNG or WebP, up to
+5 MB; the first bytes are checked, not the content type the browser sends). The server uploads it to Cloudinary
+with a signed request and returns the address. Only addresses from our own Cloudinary account can be saved
+as `image_url`; an empty text removes the photo. Settings: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
+`CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`. Without them uploads answer 503 and the site shows the drawn covers.
 
 ## Email (account confirmation and booking mail)
 

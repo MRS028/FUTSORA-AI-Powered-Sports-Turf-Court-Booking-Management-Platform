@@ -768,6 +768,36 @@ migration, seed, ingest, login, dashboard, MCP সব কাজ করেছে�
 **Token কেন database-এ রাখিনি?** সই করা JWT-তে মেয়াদ আর ইমেইল থাকে, আলাদা table লাগে না; একবার-ব্যবহারের নিয়ম লাগে না
 কারণ আবার খুললেও ফল একই (idempotent)।
 
+## Phase 15c: Guest assistant, ৯০ মিনিটের slot, ছবি (Cloudinary)
+
+### ১. Assistant সবার জন্য, booking-এ login আর confirm
+
+- `/chat` এখন login ছাড়াই চলে (তথ্য, slot, দাম, নিয়ম)। Guest-এর হিসাব IP ধরে, মিনিটে ২০টি।
+- Booking বা "আমার booking" চাইলে server `login_required` পাঠায়, widget "Sign in" বোতাম দেখায়।
+  **LLM-এর কথায় ভরসা নেই:** guest-এর জন্য এই tool server নিজেই আটকায়।
+- Login করা user-এর জন্য `propose_booking` শুধু slot যাচাই করে প্রস্তাব বানায়; **Confirm বোতাম টিপলে** তবেই
+  সাধারণ `POST /bookings` চলে, আর সেখানে server আবার slot ও দাম ঠিক করে। অর্থাৎ AI নিজে কখনো booking বা টাকা নেয় না।
+  কারণ: prompt injection হলেও ক্ষতি নেই, সিদ্ধান্ত মানুষের ক্লিকে।
+
+### ২. ৯০ মিনিটের slot
+
+`slot_minutes` ডিফল্ট ৯০; খোলার সময় পুরো সংখ্যক slot হতে হবে (০৬:০০–০০:০০ = ১২টি)। Migration পুরনো venue ঠিক করেছে।
+শিক্ষা: নিয়ম বদলালে পুরনো তথ্যের কী হবে সেটাও ভাবতে হয় (পুরনো ৬০ মিনিটের booking বদলাইনি)।
+
+### ৩. ছবি আপলোড
+
+Browser সরাসরি Cloudinary-তে নয়; admin ফাইল server-এ দেয়, server যাচাই করে (প্রথম কয়েক byte, ৫ MB) তারপর
+সই করা request-এ Cloudinary-তে পাঠায়। API secret কখনো browser-এ যায় না। শুধু আমাদের Cloudinary-র link সংরক্ষণ করা যায়।
+
+### ৪. ফ্রন্টএন্ডে বাড়তি
+
+Lazy loading (প্রথম download ১.৫ MB থেকে ~০.৯ MB), staff-এর walk-in booking, Vitest দিয়ে ১০টি test।
+
+### Viva-র জন্য প্রশ্ন
+
+**AI কেন নিজে booking করে না?** ভুল বা প্রতারণামূলক কথায় টাকার কাজ হয়ে যেতে পারে; মানুষের Confirm আর server-এর যাচাই নিরাপদ।
+**Content-Type দেখি না কেন?** ওটা browser বা আক্রমণকারী যা খুশি পাঠাতে পারে; ফাইলের আসল শুরু দেখি।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।

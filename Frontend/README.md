@@ -16,6 +16,7 @@ needed in development. Start the database and the API first (see the main README
 | `npm run dev` | development server |
 | `npm run build` | type-check and production build into `dist/` |
 | `npm run lint` | oxlint |
+| `npm test` | Vitest unit tests |
 | `npm run gen:api` | rebuild `src/api/schema.d.ts` from the backend OpenAPI (run after API changes) |
 
 Structure: `src/api` (client, generated types, query hooks), `src/pages`, `src/components`
