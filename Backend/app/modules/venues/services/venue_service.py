@@ -50,6 +50,8 @@ class VenueService:
         check_opening_hours(data.open_time, data.close_time, data.slot_minutes)
         values = data.model_dump()
         values["image_url"] = values["image_url"] or None
+        for field in ("description", "phone", "terms"):
+            values[field] = values[field] or None
         venue = Venue(**values)
         self.venues.add(venue)
         await self.session.commit()
@@ -59,8 +61,10 @@ class VenueService:
     async def update_venue(self, venue_id: int, data: VenueUpdate) -> Venue:
         venue = await self.get_venue(venue_id)
         for field, value in data.model_dump(exclude_unset=True).items():
-            if field == "image_url":
-                value = value or None  # an empty text removes the image
+            if field in ("image_url", "description", "phone", "terms"):
+                value = value or None  # an empty text removes it
+            if field == "facilities" and value is None:
+                continue
             setattr(venue, field, value)
         # checked after applying the changes, so a partial update cannot break the hours
         check_opening_hours(venue.open_time, venue.close_time, venue.slot_minutes)

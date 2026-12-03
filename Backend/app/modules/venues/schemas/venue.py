@@ -1,6 +1,7 @@
 from datetime import datetime, time
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.core.schemas import (
     LongText,
@@ -11,6 +12,12 @@ from app.core.schemas import (
     UpdateModel,
 )
 from app.integrations.storage.cloudinary import ImageUrl
+
+Facility = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=50)]
+Facilities = Annotated[list[Facility], Field(max_length=20)]
+Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
+Terms = Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]
+Phone = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^([0-9+\- ]{6,20})?$")]
 
 
 def check_plain_time(value: time) -> time:
@@ -32,6 +39,10 @@ class VenueCreate(RequestModel):
     # every FUTSORA slot is 90 minutes; opening hours must be a whole number of slots
     slot_minutes: int = Field(90, ge=15, le=240, examples=[90])
     image_url: ImageUrl | None = None
+    description: Description | None = None
+    phone: Phone | None = None
+    facilities: Facilities = []
+    terms: Terms | None = None
 
     _check_times = field_validator("open_time", "close_time")(check_plain_time)
 
@@ -45,6 +56,10 @@ class VenueUpdate(UpdateModel):
     slot_minutes: int | None = Field(None, ge=15, le=240)
     is_active: bool | None = None
     image_url: ImageUrl | None = None
+    description: Description | None = None
+    phone: Phone | None = None
+    facilities: Facilities | None = None
+    terms: Terms | None = None
 
     _check_times = field_validator("open_time", "close_time")(check_plain_time)
 
@@ -62,6 +77,10 @@ class VenueResponse(BaseModel):
     is_active: bool
     image_url: str | None = None
     open_24_hours: bool = False
+    description: str | None = None
+    phone: str | None = None
+    facilities: list[str] = []
+    terms: str | None = None
 
 
 class VenuePolicyRequest(RequestModel):

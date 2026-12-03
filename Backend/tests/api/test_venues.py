@@ -183,3 +183,30 @@ async def test_venue_is_open_24_hours_unless_the_admin_limits_it(api, admin_head
     assert len(shorter.json()) == 10
     assert back.json()["open_24_hours"] is True
     assert odd.status_code == 422  # business rule errors answer 422
+
+
+async def test_venue_info_can_be_set_shown_and_cleared(api, admin_headers):
+    info = {
+        "description": "Turf with floodlights",
+        "phone": "01711-223344",
+        "facilities": ["Parking", "Floodlights"],
+        "terms": "1. Be on time.\n2. No metal studs.",
+    }
+    venue = await create_venue(api, admin_headers, **info)
+
+    shown = await api.get(f"{VENUES}/{venue['id']}")
+    cleared = await api.patch(
+        f"{VENUES}/{venue['id']}",
+        headers=admin_headers,
+        json={"terms": "", "phone": "", "facilities": []},
+    )
+    bad_phone = await api.patch(
+        f"{VENUES}/{venue['id']}", headers=admin_headers, json={"phone": "call me"}
+    )
+
+    assert {key: shown.json()[key] for key in info} == info
+    assert cleared.json()["terms"] is None
+    assert cleared.json()["phone"] is None
+    assert cleared.json()["facilities"] == []
+    assert cleared.json()["description"] == "Turf with floodlights"  # not touched
+    assert bad_phone.status_code == 422

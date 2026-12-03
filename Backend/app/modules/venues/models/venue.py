@@ -4,7 +4,17 @@ from datetime import datetime, time
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Numeric, String, func, true
+from sqlalchemy import (
+    ARRAY,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Numeric,
+    String,
+    Text,
+    func,
+    true,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -29,6 +39,12 @@ class Venue(Base):
     slot_minutes: Mapped[int]
     is_active: Mapped[bool] = mapped_column(server_default=true())
     image_url: Mapped[str | None] = mapped_column(String(500))
+    description: Mapped[str | None] = mapped_column(Text)
+    phone: Mapped[str | None] = mapped_column(String(20))
+    # short list like ["Parking", "Floodlights", "Changing room"]
+    facilities: Mapped[list[str]] = mapped_column(ARRAY(String(50)), server_default="{}")
+    # the venue's own terms and conditions, shown to the customer before booking
+    terms: Mapped[str | None] = mapped_column(Text)
 
     @property
     def open_24_hours(self) -> bool:

@@ -180,6 +180,84 @@ DEMO_VENUES: list[dict[str, Any]] = [
     },
 ]
 
+# invented demo texts: description, phone, facilities (not real businesses)
+DEMO_DETAILS: dict[str, tuple[str, str, list[str]]] = {
+    "Demo Kickoff Arena": (
+        "Open all day and night futsal and cricket turfs in Uttara, popular for office team games.",
+        "01700000001",
+        ["Floodlights", "Parking", "Changing room", "Drinking water"],
+    ),
+    "Demo Smash Court": (
+        "Indoor badminton courts with wooden flooring and good lighting.",
+        "01700000002",
+        ["Indoor", "Changing room", "Racket rental", "Drinking water"],
+    ),
+    "Demo Green Valley Sports Complex": (
+        "A full size football ground and a futsal court close to Dhanmondi lake.",
+        "01700000003",
+        ["Floodlights", "Parking", "Washroom", "Cafeteria"],
+    ),
+    "Demo Banani Futsal Hub": (
+        "Three artificial turf futsal courts in the middle of Banani, open all day.",
+        "01700000004",
+        ["Floodlights", "Parking", "Changing room", "Shower"],
+    ),
+    "Demo Gulshan Badminton Club": (
+        "Three air conditioned badminton courts for players of every level.",
+        "01700000005",
+        ["Air conditioning", "Indoor", "Racket rental", "Parking"],
+    ),
+    "Demo Mohammadpur Cricket Nets": (
+        "Practice nets for batters and bowlers, with a coach available on request.",
+        "01700000006",
+        ["Practice nets", "Washroom", "Drinking water"],
+    ),
+    "Demo Bashundhara Arena": (
+        "A big football turf, a futsal turf and a badminton court in one place.",
+        "01700000007",
+        ["Floodlights", "Parking", "Cafeteria", "Shower", "First aid"],
+    ),
+    "Demo Chattogram Port Turf": (
+        "Football and futsal turfs in Agrabad, a short walk from the port area.",
+        "01700000008",
+        ["Floodlights", "Washroom", "Drinking water"],
+    ),
+    "Demo Sylhet Hills Ground": (
+        "A cricket ground and futsal court with a view of the hills, for day games.",
+        "01700000009",
+        ["Washroom", "Parking", "Drinking water"],
+    ),
+    "Demo Rajshahi Padma Sports Park": (
+        "A grass football field and badminton courts near the Padma river.",
+        "01700000010",
+        ["Floodlights", "Parking", "Washroom"],
+    ),
+    "Demo Khulna Riverside Futsal": (
+        "Two futsal turfs by the river, open all day.",
+        "01700000011",
+        ["Floodlights", "Washroom", "Drinking water"],
+    ),
+    "Demo Uttara Pro Cricket Academy": (
+        "Cricket turfs and a badminton hall, used for coaching and weekend matches.",
+        "01700000012",
+        ["Floodlights", "Parking", "Coaching", "Changing room"],
+    ),
+}
+
+# demo terms only, a real venue writes its own
+NEW_LINE = chr(10)
+DEMO_TERMS = NEW_LINE.join(
+    [
+        "DEMO TERMS - not a real agreement.",
+        "1. Arrive 10 minutes before your slot. A late start does not extend the slot.",
+        "2. Pay the advance to keep the booking. Unpaid bookings are released after the hold time.",
+        "3. Cancellation and refund follow the venue's policy shown on the booking page.",
+        "4. Use the right shoes for the surface. Metal studs are not allowed on turf.",
+        "5. The venue is not responsible for lost items. Damage is paid by the booker.",
+        "6. The venue may cancel a slot for weather or safety and will refund the full amount.",
+    ]
+)
+
 # demo values only, a real venue owner sets their own policy
 DEMO_POLICY = {
     "advance_percent": Decimal("30"),
@@ -213,6 +291,9 @@ async def seed_venues(session: AsyncSession, created: dict[str, int]) -> list[Ve
             session.add(VenuePolicy(venue_id=venue.id, **DEMO_POLICY))
             created["venues"] += 1
         venues.append(venue)
+        if venue.description is None and fields["name"] in DEMO_DETAILS:
+            venue.description, venue.phone, venue.facilities = DEMO_DETAILS[fields["name"]]
+            venue.terms = DEMO_TERMS
 
         for name, sport, capacity, price in data["courts"]:
             await seed_court(session, venue.id, name, sport, capacity, Decimal(price), created)
