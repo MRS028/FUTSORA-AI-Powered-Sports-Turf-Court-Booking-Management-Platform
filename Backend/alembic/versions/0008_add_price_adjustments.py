@@ -17,7 +17,9 @@ def upgrade() -> None:
     op.create_table(
         "price_adjustments",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("venue_id", sa.Integer(), sa.ForeignKey("venues.id", ondelete="CASCADE")),
+        sa.Column(
+            "venue_id", sa.Integer(), sa.ForeignKey("venues.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("court_id", sa.Integer(), sa.ForeignKey("courts.id", ondelete="CASCADE")),
         sa.Column("name", sa.String(100), nullable=False),
         sa.Column("kind", sa.String(20), nullable=False),
