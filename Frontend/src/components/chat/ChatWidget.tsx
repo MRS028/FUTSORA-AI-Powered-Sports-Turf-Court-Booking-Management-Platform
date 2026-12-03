@@ -19,6 +19,7 @@ interface Message {
   loginRequired?: boolean
   proposal?: ChatReply['booking_proposal']
   done?: boolean // the proposal was confirmed or dismissed
+  agreed?: boolean // the user accepted the venue's terms for this proposal
 }
 
 const SUGGESTIONS = [
@@ -64,12 +65,13 @@ export function ChatWidget() {
   }, [token])
 
   // The button is the user's confirmation. The server checks the slot and the price again.
-  async function confirm(index: number, proposal: NonNullable<ChatReply['booking_proposal']>) {
+  async function confirm(index: number, proposal: NonNullable<ChatReply['booking_proposal']>, agreed: boolean) {
     try {
       const booking = await createBooking.mutateAsync({
         court_id: proposal.court_id,
         start_at: `${proposal.start_at}:00+06:00`,
         end_at: `${proposal.end_at}:00+06:00`,
+        accepted_terms: agreed,
       })
       setMessages((current) => current.map((m, i) => (i === index ? { ...m, done: true } : m)))
       try {
@@ -181,11 +183,26 @@ export function ChatWidget() {
                             <p className="mt-1 font-semibold">{message.proposal.court}, {message.proposal.venue}</p>
                             <p className="text-xs text-muted-foreground">{message.proposal.start_at.replace('T', ' ')} - {message.proposal.end_at.slice(11)}</p>
                             <p className="mt-1 text-xs">Total {money(message.proposal.total_bdt)} · Advance {money(message.proposal.advance_to_pay_bdt)}</p>
+                            {message.proposal.terms_required && (
+                              <label className="mt-2 flex items-start gap-2 text-xs">
+                                <input
+                                  type="checkbox"
+                                  className="mt-0.5 size-3.5 accent-primary"
+                                  checked={!!message.agreed}
+                                  disabled={message.done}
+                                  onChange={(e) => setMessages((current) => current.map((m, i) => (i === index ? { ...m, agreed: e.target.checked } : m)))}
+                                />
+                                <span>
+                                  I agree to the venue&apos;s{' '}
+                                  <Link to={`/venues/${message.proposal.venue_id}`} target="_blank" className="font-medium text-primary underline">terms and conditions</Link>.
+                                </span>
+                              </label>
+                            )}
                             <Button
                               size="sm"
                               className="mt-2 w-full"
-                              disabled={message.done || createBooking.isPending || initPayment.isPending}
-                              onClick={() => confirm(index, message.proposal!)}
+                              disabled={message.done || createBooking.isPending || initPayment.isPending || (message.proposal.terms_required && !message.agreed)}
+                              onClick={() => confirm(index, message.proposal!, !!message.agreed)}
                             >
                               {createBooking.isPending && <Loader2 className="size-3.5 animate-spin" />}
                               {message.done ? 'Confirmed' : 'Confirm and pay advance'}

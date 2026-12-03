@@ -11,6 +11,8 @@ class BookingProposal(BaseModel):
     court_id: int
     court: str
     venue: str
+    venue_id: int
+    terms_required: bool  # the venue has terms the user must accept before booking
     start_at: str  # venue local time, YYYY-MM-DDTHH:MM
     end_at: str
     total_bdt: str

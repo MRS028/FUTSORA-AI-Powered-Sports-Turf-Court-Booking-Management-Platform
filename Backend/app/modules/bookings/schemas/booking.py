@@ -49,6 +49,9 @@ class QuoteRequest(RequestModel):
 
 class BookingCreate(QuoteRequest):
     user_id: int | None = Field(None, description="staff and admin only: book for a customer")
+    accepted_terms: bool = Field(
+        False, description="must be true when the venue has terms and a player books for themselves"
+    )
 
 
 class StatusUpdate(RequestModel):
@@ -95,5 +98,6 @@ class BookingResponse(BaseModel):
     hold_expires_at: VenueDateTime | None
     cancelled_at: VenueDateTime | None
     cancelled_by: str | None
+    terms_accepted_at: VenueDateTime | None
     created_by: int
     created_at: VenueDateTime

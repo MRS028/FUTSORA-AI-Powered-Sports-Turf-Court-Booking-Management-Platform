@@ -141,6 +141,8 @@ async def propose_booking(session: AsyncSession, user: User, args: ProposeBookin
         "court_id": court.id,
         "court": court.name,
         "venue": venue.name,
+        "venue_id": venue.id,
+        "terms_required": bool((venue.terms or "").strip()),
         "start_at": start.astimezone(get_settings().timezone).strftime("%Y-%m-%dT%H:%M"),
         "end_at": end.astimezone(get_settings().timezone).strftime("%Y-%m-%dT%H:%M"),
         "total_bdt": str(quote.total_price),

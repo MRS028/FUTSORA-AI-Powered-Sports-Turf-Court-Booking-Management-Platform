@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
@@ -512,3 +513,53 @@ async def test_finished_booking_can_be_completed_but_never_reopened(api, shop, s
 
     assert completed.json()["status"] == "completed"
     assert reopened.status_code == 409
+
+
+# ---- the customer must accept the venue terms ----
+
+
+async def add_terms(api, shop) -> None:
+    await api.patch(
+        f"/api/v1/venues/{shop['venue_id']}",
+        headers=shop["headers"]["admin"],
+        json={"terms": "No refund for late arrivals."},
+    )
+
+
+async def test_player_must_accept_the_venue_terms(api, shop):
+    await add_terms(api, shop)
+
+    without = await book(api, shop)
+    refused = await book(api, shop, accepted_terms=False)
+    accepted = await book(api, shop, accepted_terms=True)
+
+    assert without.status_code == 422 and refused.status_code == 422
+    assert "terms" in without.json()["error"]["message"]
+    assert accepted.status_code == 201
+    assert accepted.json()["terms_accepted_at"] is not None
+
+
+async def test_the_accepted_text_is_remembered_as_a_hash(api, shop, session_factory):
+    await add_terms(api, shop)
+    made = (await book(api, shop, accepted_terms=True)).json()
+
+    async with session_factory() as session:
+        booking = await session.get(Booking, made["id"])
+    assert booking.terms_hash == hashlib.sha256(b"No refund for late arrivals.").hexdigest()
+
+
+async def test_walk_in_booking_by_staff_needs_no_checkbox(api, shop):
+    await add_terms(api, shop)
+    other_id = shop["users"]["other"].id
+
+    walk_in = await book(api, shop, who="staff", user_id=other_id)
+
+    assert walk_in.status_code == 201
+    assert walk_in.json()["terms_accepted_at"] is None
+
+
+async def test_venue_without_terms_asks_for_nothing(api, shop):
+    made = await book(api, shop)
+
+    assert made.status_code == 201
+    assert made.json()["terms_accepted_at"] is None

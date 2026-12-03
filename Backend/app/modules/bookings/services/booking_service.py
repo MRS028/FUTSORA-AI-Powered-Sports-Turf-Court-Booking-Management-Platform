@@ -1,5 +1,6 @@
 """Creating, reading, cancelling and updating bookings."""
 
+import hashlib
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.exc import DBAPIError
@@ -23,6 +24,7 @@ from app.modules.bookings.services.booking_rules import (
 )
 from app.modules.bookings.services.notifications import queue_booking_confirmed
 from app.modules.bookings.services.pricing_service import PricingService
+from app.modules.courts.models import Court
 from app.modules.courts.repositories.court_repository import CourtRepository
 from app.modules.notifications.services import events
 from app.modules.users.models import User, UserRole
@@ -71,7 +73,10 @@ class BookingService:
         if not is_staff(actor):
             hold_expires_at = now + timedelta(minutes=policy.hold_minutes)
 
+        terms_accepted_at, terms_hash = self._check_terms(actor, customer_id, court, data)
         booking = Booking(
+            terms_accepted_at=terms_accepted_at,
+            terms_hash=terms_hash,
             court_id=court.id,
             user_id=customer_id,
             created_by=actor.id,
@@ -94,6 +99,22 @@ class BookingService:
 
         await self.session.refresh(booking)
         return booking
+
+    def _check_terms(
+        self, actor: User, customer_id: int, court: Court, data: BookingCreate
+    ) -> tuple[datetime | None, str | None]:
+        """A player must accept the venue's terms; the time and a hash of the text are kept.
+
+        Staff who book for a walk-in customer agree the terms in person, so nothing is asked.
+        """
+        terms = (court.venue.terms or "").strip()
+        if not terms:
+            return None, None
+        if not data.accepted_terms:
+            if is_staff(actor) and actor.id != customer_id:
+                return None, None
+            raise BusinessRuleError("Please accept the venue's terms and conditions to book")
+        return datetime.now(UTC), hashlib.sha256(terms.encode()).hexdigest()
 
     async def _check_hold_limit(self, actor: User, customer_id: int) -> None:
         # keu jate onek slot ekshathe dhore na rakhe. Staff er walk-in booking e hold nei

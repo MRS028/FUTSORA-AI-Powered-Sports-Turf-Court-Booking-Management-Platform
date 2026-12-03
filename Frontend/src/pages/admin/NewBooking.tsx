@@ -30,7 +30,7 @@ export function NewBookingButton() {
   function save() {
     if (!chosen) return
     create.mutate(
-      { court_id: Number(courtId), start_at: chosen.start_at, end_at: chosen.end_at, user_id: Number(customerId) },
+      { court_id: Number(courtId), start_at: chosen.start_at, end_at: chosen.end_at, user_id: Number(customerId), accepted_terms: false }, // the customer agrees to the terms in person
       {
         onSuccess: () => { toast.success('Booking created. Take the advance with "Record payment".'); setOpen(false); setSlotStart('') },
         onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Could not create the booking'),

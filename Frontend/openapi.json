@@ -5326,6 +5326,12 @@
             ],
             "title": "User Id",
             "description": "staff and admin only: book for a customer"
+          },
+          "accepted_terms": {
+            "type": "boolean",
+            "title": "Accepted Terms",
+            "description": "must be true when the venue has terms and a player books for themselves",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -5351,6 +5357,14 @@
             "type": "string",
             "title": "Venue"
           },
+          "venue_id": {
+            "type": "integer",
+            "title": "Venue Id"
+          },
+          "terms_required": {
+            "type": "boolean",
+            "title": "Terms Required"
+          },
           "start_at": {
             "type": "string",
             "title": "Start At"
@@ -5373,6 +5387,8 @@
           "court_id",
           "court",
           "venue",
+          "venue_id",
+          "terms_required",
           "start_at",
           "end_at",
           "total_bdt",
@@ -5488,6 +5504,17 @@
             ],
             "title": "Cancelled By"
           },
+          "terms_accepted_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Accepted At"
+          },
           "created_by": {
             "type": "integer",
             "title": "Created By"
@@ -5510,6 +5537,7 @@
           "hold_expires_at",
           "cancelled_at",
           "cancelled_by",
+          "terms_accepted_at",
           "created_by",
           "created_at"
         ],

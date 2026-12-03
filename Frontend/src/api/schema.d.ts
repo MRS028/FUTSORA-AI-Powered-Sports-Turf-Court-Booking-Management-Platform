@@ -1314,6 +1314,12 @@ export interface components {
              * @description staff and admin only: book for a customer
              */
             user_id?: number | null;
+            /**
+             * Accepted Terms
+             * @description must be true when the venue has terms and a player books for themselves
+             * @default false
+             */
+            accepted_terms: boolean;
         };
         /**
          * BookingProposal
@@ -1329,6 +1335,10 @@ export interface components {
             court: string;
             /** Venue */
             venue: string;
+            /** Venue Id */
+            venue_id: number;
+            /** Terms Required */
+            terms_required: boolean;
             /** Start At */
             start_at: string;
             /** End At */
@@ -1382,6 +1392,8 @@ export interface components {
             cancelled_at: string | null;
             /** Cancelled By */
             cancelled_by: string | null;
+            /** Terms Accepted At */
+            terms_accepted_at: string | null;
             /** Created By */
             created_by: number;
             /** Created At */

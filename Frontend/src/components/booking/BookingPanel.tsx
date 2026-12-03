@@ -48,6 +48,7 @@ export function BookingPanel({ courtId, selected, terms, onClear }: Props) {
         court_id: courtId,
         start_at: first.start_at,
         end_at: last.end_at,
+        accepted_terms: agreed,
       })
       try {
         // the payment page of SSLCommerz opens in this tab; the API sends the player back to /payment/result

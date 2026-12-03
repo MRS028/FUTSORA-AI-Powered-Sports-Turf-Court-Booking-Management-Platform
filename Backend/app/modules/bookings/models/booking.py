@@ -48,6 +48,9 @@ class Booking(CreatedAtMixin, Base):
     # unpaid pending booking ei somoy porjonto slot dhore rakhbe
     hold_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # proof that the customer accepted the venue's terms: when, and a hash of the exact text
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    terms_hash: Mapped[str | None] = mapped_column(String(64))
     # customer, staff, or expired (the unpaid hold ran out); empty for old rows
     cancelled_by: Mapped[str | None] = mapped_column(String(20))
     created_by: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
