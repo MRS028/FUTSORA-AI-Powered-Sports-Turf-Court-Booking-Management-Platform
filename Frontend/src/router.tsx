@@ -14,6 +14,10 @@ import { PaymentResultPage } from '@/pages/PaymentResult'
 import { ProfilePage } from '@/pages/Profile'
 import { AdminLayout } from '@/components/admin/AdminLayout'
 import { OverviewPage } from '@/pages/admin/Overview'
+import { AdminBookingsPage } from '@/pages/admin/Bookings'
+import { DailyReportPage } from '@/pages/admin/DailyReport'
+import { AdminPaymentsPage } from '@/pages/admin/Payments'
+import { AdminRefundsPage } from '@/pages/admin/Refunds'
 
 export const router = createBrowserRouter([
   {
@@ -43,6 +47,10 @@ export const router = createBrowserRouter([
             element: <AdminLayout />,
             children: [
               { index: true, element: <OverviewPage /> },
+              { path: 'bookings', element: <AdminBookingsPage /> },
+              { path: 'daily', element: <DailyReportPage /> },
+              { path: 'payments', element: <AdminPaymentsPage /> },
+              { path: 'refunds', element: <AdminRefundsPage /> },
             ],
           },
         ],

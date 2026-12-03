@@ -2,6 +2,9 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from './client'
 import type {
   Booking,
+  BookingStatus,
+  DailyReport,
+  Refund,
   ChatReply,
   Checkout,
   Court,
@@ -276,4 +279,109 @@ export function useRecentActivities() {
     queryFn: () => api<RecentActivities>('/admin/dashboard/recent-activities', { query: { limit: 8 } }),
     refetchInterval: 60_000,
   })
+}
+
+// ---- staff and admin tools ----
+
+export function useCustomers(search?: string) {
+  return useQuery({
+    queryKey: ['customers', search],
+    queryFn: () => api<Page<Schemas['CustomerResponse']>>('/customers', { query: { search, size: 100 } }),
+    staleTime: 5 * 60_000,
+  })
+}
+
+export function useChangeStatus() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, status }: { id: number; status: BookingStatus }) =>
+      api<Booking>(`/bookings/${id}/status`, { method: 'PATCH', body: { status } }),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ['bookings'] })
+      client.invalidateQueries({ queryKey: ['booking'] })
+    },
+  })
+}
+
+export function useOfflinePayment() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ bookingId, ...body }: { bookingId: number } & Schemas['OfflinePaymentRequest']) =>
+      api<Payment>(`/bookings/${bookingId}/payments`, { method: 'POST', body }),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ['bookings'] })
+      client.invalidateQueries({ queryKey: ['booking'] })
+      client.invalidateQueries({ queryKey: ['booking-payments'] })
+    },
+  })
+}
+
+export function useDailyReport(date: string) {
+  return useQuery({
+    queryKey: ['daily-report', date],
+    queryFn: () => api<DailyReport>('/reports/daily', { query: { date } }),
+  })
+}
+
+export function useAdminPayments(params: { status?: string; gateway?: string; page?: number; size?: number }, attention = false) {
+  return useQuery({
+    queryKey: ['admin-payments', params, attention],
+    queryFn: () =>
+      api<Page<Payment>>(attention ? '/admin/payments/attention' : '/admin/payments', { query: params }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useReviewPayment() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, accept }: { id: number; accept: boolean }) =>
+      api<Payment>(`/admin/payments/${id}/review`, { method: 'POST', body: { accept } }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['admin-payments'] }),
+  })
+}
+
+export function useRefundQuote(paymentId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ['refund-quote', paymentId],
+    queryFn: () => api<Schemas['RefundQuote']>(`/payments/${paymentId}/refund-quote`),
+    enabled,
+    retry: false,
+  })
+}
+
+export function useCreateRefund() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ paymentId, ...body }: { paymentId: number } & Schemas['RefundRequest']) =>
+      api<Refund>(`/payments/${paymentId}/refund`, { method: 'POST', body }),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ['admin-payments'] })
+      client.invalidateQueries({ queryKey: ['admin-refunds'] })
+    },
+  })
+}
+
+export function useAdminRefunds(params: { status?: string; page?: number; size?: number }) {
+  return useQuery({
+    queryKey: ['admin-refunds', params],
+    queryFn: () => api<Page<Refund>>('/admin/refunds', { query: params }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useRefundActions() {
+  const client = useQueryClient()
+  const done = () => client.invalidateQueries({ queryKey: ['admin-refunds'] })
+  return {
+    sync: useMutation({
+      mutationFn: (id: number) => api<Refund>(`/refunds/${id}/sync`, { method: 'POST' }),
+      onSuccess: done,
+    }),
+    update: useMutation({
+      mutationFn: ({ id, ...body }: { id: number } & Schemas['RefundUpdate']) =>
+        api<Refund>(`/refunds/${id}`, { method: 'PATCH', body }),
+      onSuccess: done,
+    }),
+  }
 }

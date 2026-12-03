@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Navigate } from 'react-router'
 import { format, subDays } from 'date-fns'
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -9,7 +10,7 @@ import { AdminHeader, Chips, Panel, StatCard } from '@/components/admin/parts'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { ErrorState } from '@/components/common/states'
 import {
-  useBookingReport, useCourtSummary, useOverview, useRecentActivities, useRevenue,
+  useBookingReport, useCourtSummary, useMe, useOverview, useRecentActivities, useRevenue,
 } from '@/api/hooks'
 import { dayOf, isoDate, money, timeOf } from '@/lib/format'
 
@@ -42,12 +43,15 @@ export function OverviewPage() {
     return { date_from: isoDate(subDays(today, Number(days) - 1)), date_to: isoDate(today) }
   }, [days])
 
+  const { data: me } = useMe()
   const overview = useOverview()
   const revenue = useRevenue(range)
   const bookings = useBookingReport(range)
   const courts = useCourtSummary(range)
   const recent = useRecentActivities()
 
+  // staff have no dashboard numbers, their start page is the bookings list
+  if (me && me.role !== 'admin') return <Navigate to="/admin/bookings" replace />
   if (overview.error) return <ErrorState error={overview.error} retry={() => overview.refetch()} />
   const o = overview.data
 
