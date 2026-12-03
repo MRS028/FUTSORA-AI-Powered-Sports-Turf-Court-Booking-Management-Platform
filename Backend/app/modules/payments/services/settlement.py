@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.bookings.models import Booking, BookingStatus
 from app.modules.bookings.repositories.booking_repository import BookingRepository
+from app.modules.bookings.services.notifications import queue_booking_confirmed
 from app.modules.bookings.services.price_calculator import percent_of
 from app.modules.courts.repositories.court_repository import CourtRepository
 from app.modules.payments.models import Payment, PaymentStatus
@@ -45,3 +46,4 @@ async def apply_successful_payment(session: AsyncSession, payment: Payment) -> N
     if booking.advance_paid >= await required_advance(session, booking):
         booking.status = BookingStatus.CONFIRMED
         booking.hold_expires_at = None
+        queue_booking_confirmed(session, booking.id)

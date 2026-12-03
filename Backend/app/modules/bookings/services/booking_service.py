@@ -21,6 +21,7 @@ from app.modules.bookings.services.booking_rules import (
     check_status_timing,
     check_transition,
 )
+from app.modules.bookings.services.notifications import queue_booking_confirmed
 from app.modules.bookings.services.pricing_service import PricingService
 from app.modules.courts.repositories.court_repository import CourtRepository
 from app.modules.users.models import User, UserRole
@@ -143,6 +144,7 @@ class BookingService:
         booking.status = new_status
         if new_status == BookingStatus.CONFIRMED:
             booking.hold_expires_at = None
+            queue_booking_confirmed(self.session, booking.id)
         return await self._save(booking)
 
     async def _resolve_customer(self, actor: User, requested_user_id: int | None) -> int:

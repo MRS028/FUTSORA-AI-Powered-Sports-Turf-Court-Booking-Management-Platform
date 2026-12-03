@@ -1,8 +1,9 @@
 """User accounts and their roles."""
 
+from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, String, true
+from sqlalchemy import CheckConstraint, DateTime, String, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -30,3 +31,5 @@ class User(TimestampMixin, Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(20), server_default=UserRole.PLAYER.value)
     is_active: Mapped[bool] = mapped_column(server_default=true())
+    # empty until the user clicks the link in the verification email
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

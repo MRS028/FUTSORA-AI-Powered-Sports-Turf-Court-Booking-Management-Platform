@@ -27,6 +27,10 @@ PRODUCTION_REQUIRED_FIELDS = (
     "payment_cancel_url",
     "payment_ipn_url",
     "frontend_url",
+    "smtp_host",
+    "smtp_user",
+    "smtp_pass",
+    "email_from",
 )
 
 
@@ -97,6 +101,15 @@ class Settings(BaseSettings):
 
     frontend_url: str | None = None
 
+    # email (Gmail: smtp.gmail.com, port 587, and an app password, not the normal password)
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_pass: SecretStr | None = None
+    email_from: str | None = None
+    # how long the link in the verification email works
+    email_verify_hours: int = Field(24, ge=1)
+
     # password for the demo accounts made by scripts/seed.py (never used in production)
     seed_password: SecretStr | None = None
 
@@ -121,6 +134,10 @@ class Settings(BaseSettings):
     @property
     def timezone(self) -> ZoneInfo:
         return ZoneInfo(self.venue_timezone)
+
+    @property
+    def email_enabled(self) -> bool:
+        return bool(self.smtp_host and self.smtp_user and self.smtp_pass and self.email_from)
 
     @property
     def is_production(self) -> bool:

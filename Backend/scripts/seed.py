@@ -10,7 +10,7 @@ Demo user accounts are created only when SEED_PASSWORD is set in .env.
 
 import asyncio
 import sys
-from datetime import date, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -142,6 +142,7 @@ async def seed_users(
                 phone="01700000000",
                 password_hash=hash_password(password),
                 role=role,
+                email_verified_at=datetime.now(UTC),
             )
         )
         created["users"] += 1

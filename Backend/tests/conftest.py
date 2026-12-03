@@ -1,4 +1,5 @@
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -22,16 +23,35 @@ os.environ["DEBUG"] = "false"
 os.environ["API_V1_PREFIX"] = "/api/v1"
 os.environ["DATABASE_URL"] = "postgresql+asyncpg://test:test@127.0.0.1:1/futsora_test"
 os.environ["JWT_SECRET_KEY"] = "test-only-secret-key-that-is-long-enough"
+# fake mail settings, so a test never uses the real SMTP account from .env
+os.environ["SMTP_HOST"] = "smtp.test.invalid"
+os.environ["SMTP_USER"] = "test@example.com"
+os.environ["SMTP_PASS"] = "test-only-password"
+os.environ["EMAIL_FROM"] = "test@example.com"
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 TEST_PASSWORD = "test-password-123"
 
 
+@pytest.fixture(autouse=True)
+def outbox(monkeypatch) -> list:
+    """Every email a test sends lands here instead of going to a mail server."""
+    sent: list = []
+    monkeypatch.setattr(
+        "app.integrations.email.mailer.deliver", lambda settings, message: sent.append(message)
+    )
+    return sent
+
+
 @pytest.fixture
-def app():
+def app(monkeypatch):
+    from app.core.config import get_settings
     from app.main import create_app
     from app.modules.chat.dependencies import get_embedding_client
 
+    # .env of a developer may hold real values; tests must not depend on them
+    for name in ("frontend_url", "sslcommerz_store_id", "sslcommerz_store_password"):
+        monkeypatch.setattr(get_settings(), name, None)
     app = create_app()
     # test kokhono asol embedding service e jay na, jei test lage se nijer fake dey
     app.dependency_overrides[get_embedding_client] = lambda: None
@@ -107,6 +127,7 @@ def create_user(session_factory):
             phone="01700000000",
             password_hash=hash_password(TEST_PASSWORD),
             role=role,
+            email_verified_at=extra.pop("email_verified_at", datetime.now(UTC)),
             **extra,
         )
         async with session_factory() as session:
@@ -116,6 +137,12 @@ def create_user(session_factory):
         return user
 
     return create
+
+
+def token_in_mail(message) -> str:
+    """The verification token inside the link of a captured email."""
+    body = message.get_body(preferencelist=("plain",)).get_content()
+    return body.split("token=")[1].split()[0]
 
 
 def auth_headers(user: User) -> dict[str, str]:

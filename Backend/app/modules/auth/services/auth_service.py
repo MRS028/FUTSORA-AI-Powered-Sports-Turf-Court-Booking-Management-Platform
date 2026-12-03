@@ -1,12 +1,19 @@
 """Registration and login rules."""
 
+from datetime import UTC, datetime
+
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
-from app.core.exceptions import ConflictError, UnauthorizedError
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.exceptions import BadRequestError, ConflictError, ForbiddenError, UnauthorizedError
+from app.core.security import (
+    create_access_token,
+    decode_email_token,
+    hash_password,
+    verify_password,
+)
 from app.modules.auth.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
 from app.modules.users.models import User, UserRole
 from app.modules.users.repositories.user_repository import UserRepository
@@ -56,7 +63,42 @@ class AuthService:
         if user is None or not password_ok or not user.is_active:
             raise UnauthorizedError("Incorrect email or password")
 
+        # only after the password is right, so this never tells a stranger that an email exists
+        if user.email_verified_at is None:
+            raise ForbiddenError(
+                "Please confirm your email first. We sent you a link when you registered.",
+                code="EMAIL_NOT_VERIFIED",
+            )
+
         return TokenResponse(
             access_token=create_access_token(user.id),
             expires_in=get_settings().access_token_expire_minutes * 60,
         )
+
+    async def verify_email(self, token: str) -> User:
+        try:
+            user_id, email = decode_email_token(token)
+        except ValueError:
+            raise BadRequestError(
+                "This link is invalid or has expired. Ask for a new one.",
+                code="INVALID_VERIFICATION_LINK",
+            ) from None
+        user = await self.users.get_by_id(user_id)
+        # the link only works for the email it was made for
+        if user is None or user.email != email:
+            raise BadRequestError(
+                "This link is invalid or has expired. Ask for a new one.",
+                code="INVALID_VERIFICATION_LINK",
+            )
+        if user.email_verified_at is None:
+            user.email_verified_at = datetime.now(UTC)
+            await self.session.commit()
+            await self.session.refresh(user)
+        return user
+
+    async def find_unverified(self, email: str) -> User | None:
+        """The user a new verification email should go to, or None (the caller says nothing)."""
+        user = await self.users.get_by_email(email.strip().lower())
+        if user is None or not user.is_active or user.email_verified_at is not None:
+            return None
+        return user

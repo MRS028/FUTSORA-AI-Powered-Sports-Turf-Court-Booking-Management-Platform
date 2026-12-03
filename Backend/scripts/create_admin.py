@@ -8,6 +8,7 @@ import argparse
 import asyncio
 import getpass
 import sys
+from datetime import UTC, datetime
 
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +28,7 @@ async def promote_to_admin(session: AsyncSession, email: str) -> User | None:
         return None
     user.role = UserRole.ADMIN
     user.is_active = True
+    user.email_verified_at = user.email_verified_at or datetime.now(UTC)  # the operator vouches
     await session.commit()
     return user
 
@@ -35,6 +37,7 @@ async def create_admin(session: AsyncSession, data: RegisterRequest) -> User:
     # same rules as registration (validation, hashing, duplicate check)
     user = await AuthService(session).register(data)
     user.role = UserRole.ADMIN
+    user.email_verified_at = datetime.now(UTC)  # made on the server by the operator
     await session.commit()
     return user
 

@@ -4,10 +4,12 @@ import pytest
 
 from app.core.security import create_access_token
 from app.modules.users.models import UserRole
+from tests.conftest import token_in_mail
 
 REGISTER = "/api/v1/auth/register"
 LOGIN = "/api/v1/auth/login"
 ME = "/api/v1/auth/me"
+VERIFY = "/api/v1/auth/verify-email"
 
 NEW_PLAYER = {
     "name": "Rahim Uddin",
@@ -17,12 +19,14 @@ NEW_PLAYER = {
 }
 
 
-async def test_register_login_and_me(api):
+async def test_register_login_and_me(api, outbox):
     registered = await api.post(REGISTER, json=NEW_PLAYER)
     assert registered.status_code == 201
     assert registered.json()["email"] == "rahim@example.com"
     assert registered.json()["role"] == "player"
     assert "password" not in registered.text
+    confirmed = await api.post(VERIFY, json={"token": token_in_mail(outbox[-1])})
+    assert confirmed.status_code == 200
 
     login = await api.post(
         LOGIN, json={"email": "rahim@example.com", "password": NEW_PLAYER["password"]}

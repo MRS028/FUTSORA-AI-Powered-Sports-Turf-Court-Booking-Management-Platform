@@ -13,6 +13,12 @@ class AppError(Exception):
         super().__init__(self.message)
 
 
+class BadRequestError(AppError):
+    status_code = 400
+    code = "BAD_REQUEST"
+    default_message = "The request could not be understood"
+
+
 class NotFoundError(AppError):
     status_code = 404
     code = "RESOURCE_NOT_FOUND"

@@ -17,7 +17,7 @@ from app.core.security_headers import SecurityHeadersMiddleware
 from app.integrations.llm.schemas import LLMReply
 from app.modules.chat.dependencies import get_llm_client
 from tests.api.test_bookings import MONDAY, book, shop, upcoming  # noqa: F401
-from tests.conftest import TEST_PASSWORD
+from tests.conftest import TEST_PASSWORD, token_in_mail
 from tests.fake_llm import FakeLLM
 
 LOGIN = "/api/v1/auth/login"
@@ -31,6 +31,8 @@ PUBLIC_ROUTES = {
     "GET health/ready",
     "POST auth/register",
     "POST auth/login",
+    "POST auth/verify-email",
+    "POST auth/resend-verification",
     "GET venues",
     "GET venues/{venue_id}",
     "GET venues/{venue_id}/policy",
@@ -353,7 +355,7 @@ def test_cors_allows_only_the_configured_frontend(monkeypatch):
     assert "access-control-allow-origin" not in evil.headers
 
 
-async def test_passwords_and_tokens_never_reach_the_logs(api, create_user, caplog):
+async def test_passwords_and_tokens_never_reach_the_logs(api, create_user, caplog, outbox):
     caplog.set_level(logging.DEBUG)
     password = "very-secret-pass-987"
     await api.post(
@@ -365,6 +367,7 @@ async def test_passwords_and_tokens_never_reach_the_logs(api, create_user, caplo
             "password": password,
         },
     )
+    await api.post("/api/v1/auth/verify-email", json={"token": token_in_mail(outbox[-1])})
     login = await api.post(LOGIN, json={"email": "log@example.com", "password": password})
     token = login.json()["access_token"]
     await api.get(ME, headers={"Authorization": f"Bearer {token}"})
