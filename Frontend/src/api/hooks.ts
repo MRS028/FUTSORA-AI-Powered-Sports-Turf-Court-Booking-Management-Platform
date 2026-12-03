@@ -456,6 +456,26 @@ export function useCatalogActions() {
   }
 }
 
+// ---------- admin: settings ----------
+
+export function useAdminSettings() {
+  return useQuery({ queryKey: ['admin-settings'], queryFn: () => api<Schemas['SettingResponse'][]>('/admin/settings') })
+}
+
+export function useSystemStatus() {
+  return useQuery({ queryKey: ['system-status'], queryFn: () => api<Schemas['SystemStatus']>('/admin/settings/status') })
+}
+
+// values: key -> new value, null puts the default back
+export function useSaveSettings() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (values: Record<string, string | number | boolean | null>) =>
+      api<Schemas['SettingResponse'][]>('/admin/settings', { method: 'PATCH', body: { values } }),
+    onSuccess: (items) => client.setQueryData(['admin-settings'], items),
+  })
+}
+
 // ---------- admin: offers and price increases ----------
 
 export function usePriceAdjustments(venueId: number | undefined) {

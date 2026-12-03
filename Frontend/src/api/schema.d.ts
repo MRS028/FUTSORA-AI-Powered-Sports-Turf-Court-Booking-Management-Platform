@@ -438,6 +438,41 @@ export interface paths {
         patch: operations["update_membership_api_v1_memberships__membership_id__patch"];
         trace?: never;
     };
+    "/api/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Settings */
+        get: operations["list_settings_api_v1_admin_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Settings */
+        patch: operations["update_settings_api_v1_admin_settings_patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/settings/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** System Status */
+        get: operations["system_status_api_v1_admin_settings_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/price-adjustments": {
         parameters: {
             query?: never;
@@ -2060,6 +2095,38 @@ export interface components {
             /** Accept */
             accept: boolean;
         };
+        /** SettingResponse */
+        SettingResponse: {
+            /** Key */
+            key: string;
+            /** Group */
+            group: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+            /** Kind */
+            kind: string;
+            /** Value */
+            value: unknown;
+            /** Default */
+            default: unknown;
+            /** Is Default */
+            is_default: boolean;
+            /** Minimum */
+            minimum?: number | null;
+            /** Maximum */
+            maximum?: number | null;
+            /** Max Length */
+            max_length?: number | null;
+        };
+        /** SettingsUpdate */
+        SettingsUpdate: {
+            /** Values */
+            values: {
+                [key: string]: unknown;
+            };
+        };
         /** SlotPrice */
         SlotPrice: {
             /** Start At */
@@ -2088,6 +2155,30 @@ export interface components {
         /** StatusUpdate */
         StatusUpdate: {
             status: components["schemas"]["BookingStatus"];
+        };
+        /**
+         * SystemStatus
+         * @description Which parts are set up. Only yes/no and public names, never a key or a password.
+         */
+        SystemStatus: {
+            /** Environment */
+            environment: string;
+            /** Llm Provider */
+            llm_provider: string | null;
+            /** Llm Configured */
+            llm_configured: boolean;
+            /** Embedding Configured */
+            embedding_configured: boolean;
+            /** Email Configured */
+            email_configured: boolean;
+            /** Payments Configured */
+            payments_configured: boolean;
+            /** Payments Mode */
+            payments_mode: string;
+            /** Storage Configured */
+            storage_configured: boolean;
+            /** Frontend Url */
+            frontend_url: string | null;
         };
         /** TokenResponse */
         TokenResponse: {
@@ -3534,6 +3625,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_settings_api_v1_admin_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingResponse"][];
+                };
+            };
+        };
+    };
+    update_settings_api_v1_admin_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    system_status_api_v1_admin_settings_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemStatus"];
                 };
             };
         };

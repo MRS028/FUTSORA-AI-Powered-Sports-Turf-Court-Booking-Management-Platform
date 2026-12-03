@@ -5,6 +5,7 @@ type Schemas = components['schemas']
 
 export type User = Schemas['UserResponse']
 export type Venue = Schemas['VenueResponse']
+export type SettingItem = Schemas['SettingResponse']
 export type VenuePolicy = Schemas['VenuePolicyResponse']
 export type Court = Schemas['CourtResponse']
 export type PriceRule = Schemas['PriceRuleResponse']
