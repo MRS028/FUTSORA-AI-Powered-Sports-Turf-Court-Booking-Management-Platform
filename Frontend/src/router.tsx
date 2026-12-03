@@ -33,6 +33,7 @@ export const router = createBrowserRouter([
           { path: '/bookings', lazy: async () => ({ Component: (await import('@/pages/MyBookings')).MyBookingsPage }) },
           { path: '/bookings/:id', lazy: async () => ({ Component: (await import('@/pages/BookingDetail')).BookingDetailPage }) },
           { path: '/bookings/:id/invoice', lazy: async () => ({ Component: (await import('@/pages/Invoice')).InvoicePage }) },
+          { path: '/notifications', lazy: async () => ({ Component: (await import('@/pages/Notifications')).NotificationsPage }) },
           { path: '/payment/result', lazy: async () => ({ Component: (await import('@/pages/PaymentResult')).PaymentResultPage }) },
           { path: '/profile', lazy: async () => ({ Component: (await import('@/pages/Profile')).ProfilePage }) },
         ],

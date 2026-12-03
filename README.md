@@ -703,6 +703,10 @@ Terms and privacy are plain demo texts for a university project, not legal advic
 nothing could receive it. After sign up the user is sent to `/check-email`, which says where the link was sent.
 
 **Invoice.** Every booking has an invoice at `GET /bookings/{id}/invoice` and on the page `/bookings/:id/invoice` (print or save as PDF). It is calculated from the booking, payments and refunds, so it always matches them. The booking confirmed mail carries the invoice in the body and as an attached `.html` file. Not verified: delivery to a real inbox (tests use a fake mail sender).
+
+**Notifications.** Every user has a bell in the navbar and a `/notifications` page (`GET /notifications`, `/notifications/unread-count`, `POST /notifications/{id}/read`, `POST /notifications/read-all`). Players are told about holds, confirmations, cancellations, payments, refunds and memberships. Admin and staff are told about new bookings, customer cancellations and payments; only admins are told about payments that need a refund or a review. A notification is saved in the same transaction as its action, so it never describes something that was rolled back. The bell checks every 30 seconds (no push). Verified: API tests, and the bell, dropdown and page in the browser with sample rows. Not verified: every event with real users end to end in the browser.
+
+**Who cancelled.** A booking records `cancelled_by` (`customer`, `staff`, `expired`); the admin Payments and Bookings pages show it. Bookings cancelled before this field existed have no value.
 Every page was measured for sideways scrolling at phone (375 px) and tablet (768 px) width in the browser;
 the one failure found (the court page on a phone) is fixed. Wide admin tables scroll inside their own card.
 

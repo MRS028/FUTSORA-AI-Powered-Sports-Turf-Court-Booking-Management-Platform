@@ -3,6 +3,7 @@ import { api } from './client'
 import type {
   Booking,
   Invoice,
+  AppNotification,
   BookingStatus,
   DailyReport,
   Refund,
@@ -581,5 +582,42 @@ export function useUploadAvatar() {
       body.append('file', file)
       return api<{ url: string }>('/uploads/avatar', { method: 'POST', body })
     },
+  })
+}
+
+// ---- notifications (the bell checks every 30 seconds while the user is signed in) ----
+
+export function useUnreadCount() {
+  const token = useAuth((state) => state.token)
+  return useQuery({
+    queryKey: ['notifications', 'unread'],
+    queryFn: () => api<{ unread: number }>('/notifications/unread-count'),
+    enabled: !!token,
+    refetchInterval: 30_000,
+  })
+}
+
+export function useNotifications(params: { unread_only?: boolean; page?: number; size?: number }, enabled = true) {
+  return useQuery({
+    queryKey: ['notifications', 'list', params],
+    queryFn: () => api<Page<AppNotification>>('/notifications', { query: params }),
+    enabled,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useReadNotification() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api<AppNotification>(`/notifications/${id}/read`, { method: 'POST' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }),
+  })
+}
+
+export function useReadAllNotifications() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<void>('/notifications/read-all', { method: 'POST' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }),
   })
 }

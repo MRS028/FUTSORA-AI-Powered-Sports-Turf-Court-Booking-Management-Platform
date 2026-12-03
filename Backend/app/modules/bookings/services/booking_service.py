@@ -24,6 +24,7 @@ from app.modules.bookings.services.booking_rules import (
 from app.modules.bookings.services.notifications import queue_booking_confirmed
 from app.modules.bookings.services.pricing_service import PricingService
 from app.modules.courts.repositories.court_repository import CourtRepository
+from app.modules.notifications.services import events
 from app.modules.users.models import User, UserRole
 from app.modules.users.repositories.user_repository import UserRepository
 from app.modules.venues.repositories.venue_repository import VenueRepository
@@ -82,6 +83,8 @@ class BookingService:
         )
         self.bookings.add(booking)
         try:
+            await self.session.flush()  # the booking needs its id for the message
+            await events.booking_created(self.session, booking, actor)
             await self.session.commit()
         except DBAPIError as error:
             await self.session.rollback()
@@ -131,6 +134,8 @@ class BookingService:
         booking.status = BookingStatus.CANCELLED
         booking.cancelled_at = now
         booking.cancelled_by = "staff" if is_staff(actor) else "customer"
+        by_customer = actor.id == booking.user_id
+        await events.booking_cancelled(self.session, booking, actor, by_customer)
         return await self._save(booking)
 
     async def change_status(self, booking_id: int, new_status: BookingStatus) -> Booking:
@@ -149,6 +154,7 @@ class BookingService:
         if new_status == BookingStatus.CONFIRMED:
             booking.hold_expires_at = None
             queue_booking_confirmed(self.session, booking.id)
+            await events.booking_confirmed(self.session, booking)
         return await self._save(booking)
 
     async def _resolve_customer(self, actor: User, requested_user_id: int | None) -> int:

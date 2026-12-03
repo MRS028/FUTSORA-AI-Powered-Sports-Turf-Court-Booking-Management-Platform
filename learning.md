@@ -841,6 +841,16 @@ Lazy loading (প্রথম download ১.৫ MB থেকে ~০.৯ MB), sta
 - Booking confirmed মেইলে ইনভয়েসের টেবিল বডিতে থাকে এবং পুরো ইনভয়েস `.html` ফাইল হিসেবে attach হয়। সব মান `html.escape` করা, কারণ নাম ইউজার লেখে।
 - শিক্ষা: ইনভয়েস PDF না করে HTML রেখেছি, কারণ PDF library (নতুন dependency) লাগত না; browser থেকে print করলেই PDF হয়।
 
+## Phase 15i: Cancel কে করেছে ও Notification system
+
+- **cancelled_by:** booking-এ নতুন কলাম (`customer`, `staff`, `expired`)। আগে বোঝার উপায় ছিল না কে cancel করেছে। Admin-এর Payments ও Bookings পেজে এখন লেখা থাকে। পুরনো রো-তে ফাঁকা (তখন জানা যায়নি, বানিয়ে বলিনি)।
+- **Notification:** `notifications` টেবিল (user, kind, title, body, link, read_at)। ইভেন্টের টেক্সট এক ফাইলে (`notifications/services/events.py`), তাই ভাষা এক জায়গায় বদলানো যায়।
+- **মূল শিক্ষা:** notification সারি caller-এর transaction-এ যোগ হয়, আলাদা commit নেই। ফলে action rollback হলে notification-ও থাকে না; "টাকা পেয়েছি" বলে notification গিয়েছে অথচ payment save হয়নি — এমন হতে পারে না।
+- কে কী পায়: player — slot hold, confirmed, cancel, hold expire, payment received, refund-এর প্রতিটি ধাপ, membership। Admin/staff — নতুন booking, customer cancel (টাকা দেওয়া থাকলে Payments-এ যাওয়ার লিংক), payment received। শুধু admin — যে payment-এ refund লাগবে বা যাচাই লাগবে, refund failed। যে action করেছে তাকে নিজের action-এর notification পাঠানো হয় না।
+- Hold expire একটা bulk UPDATE; `RETURNING` দিয়ে কোন কোন booking বদলাল জেনে প্রত্যেক customer-কে একবারই জানানো হয়।
+- অন্যের notification পড়তে চাইলে 404 (আছে কি নেই বলা হয় না)।
+- Frontend: navbar-এ bell (unread সংখ্যা, প্রতি ৩০ সেকেন্ডে check), dropdown-এ সর্বশেষ ৮টি, `/notifications` পেজে All/Unread ও pagination। WebSocket/push বানাইনি: polling সহজ ও নির্ভরযোগ্য, কয়েক সেকেন্ড দেরি এই প্রজেক্টে সমস্যা নয়।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।

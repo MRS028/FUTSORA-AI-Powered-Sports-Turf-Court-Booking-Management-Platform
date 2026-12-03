@@ -55,3 +55,12 @@ export const SPORT_LABEL: Record<string, string> = {
 export function sportLabel(value: string) {
   return SPORT_LABEL[value] ?? value.charAt(0).toUpperCase() + value.slice(1)
 }
+
+// "5 min ago", "3 h ago", or the date for older messages
+export function timeAgo(iso: string, now = Date.now()) {
+  const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
+  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)} h ago`
+  return dayOf(iso)
+}

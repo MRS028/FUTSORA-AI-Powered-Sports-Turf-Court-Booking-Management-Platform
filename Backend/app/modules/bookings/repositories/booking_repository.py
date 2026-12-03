@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db_utils import paginate
 from app.modules.bookings.models import Booking, BookingStatus
 from app.modules.courts.models import Court
+from app.modules.notifications.services import events
 
 
 class BookingFilters(BaseModel):
@@ -76,8 +77,11 @@ class BookingRepository:
             update(Booking)
             .where(hold_is_over())
             .values(status=BookingStatus.CANCELLED, cancelled_at=func.now(), cancelled_by="expired")
+            .returning(Booking.id, Booking.user_id)
         )
-        await self.session.execute(statement)
+        # tell each customer once; the rows are changed in this same transaction
+        for booking_id, user_id in (await self.session.execute(statement)).all():
+            events.hold_expired(self.session, booking_id, user_id)
 
     async def list_bookings(
         self, offset: int, limit: int, filters: BookingFilters

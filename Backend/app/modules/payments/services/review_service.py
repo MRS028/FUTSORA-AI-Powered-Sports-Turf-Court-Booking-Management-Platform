@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError
 from app.core.pagination import PageParams
 from app.integrations.payments.sslcommerz.service import SSLCommerzGateway
+from app.modules.notifications.services import events
 from app.modules.payments.models import Payment, PaymentStatus
 from app.modules.payments.repositories.refund_repository import RefundRepository
 from app.modules.payments.services.settlement import apply_successful_payment
@@ -42,6 +43,7 @@ class ReviewService:
         if not accept:
             payment.status = PaymentStatus.FAILED
             payment.validation_status = REJECTED_BY_ADMIN
+            events.payment_rejected(self.session, payment)
         else:
             # amount ba currency na mille admin o accept korte parbe na
             if payment.validation_status != "risk_review" or not payment.validation_id:

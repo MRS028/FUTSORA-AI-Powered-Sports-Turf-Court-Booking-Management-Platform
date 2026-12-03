@@ -10,6 +10,7 @@ from app.modules.bookings.repositories.booking_repository import BookingReposito
 from app.modules.bookings.services.notifications import queue_booking_confirmed
 from app.modules.bookings.services.price_calculator import percent_of
 from app.modules.courts.repositories.court_repository import CourtRepository
+from app.modules.notifications.services import events
 from app.modules.payments.models import Payment, PaymentStatus
 from app.modules.venues.repositories.venue_repository import VenueRepository
 
@@ -38,7 +39,10 @@ async def apply_successful_payment(session: AsyncSession, payment: Payment) -> N
     # money for a cancelled booking, or more than its price, has to be given back
     if booking.status == BookingStatus.CANCELLED or new_total_paid > booking.total_price:
         payment.validation_status = NEEDS_REFUND
+        await events.payment_needs_refund(session, payment)
     booking.advance_paid = min(new_total_paid, booking.total_price)
+
+    await events.payment_received(session, payment, booking)
 
     # a pending booking is confirmed once the required advance is paid
     if booking.status != BookingStatus.PENDING:
@@ -47,3 +51,4 @@ async def apply_successful_payment(session: AsyncSession, payment: Payment) -> N
         booking.status = BookingStatus.CONFIRMED
         booking.hold_expires_at = None
         queue_booking_confirmed(session, booking.id)
+        await events.booking_confirmed(session, booking)

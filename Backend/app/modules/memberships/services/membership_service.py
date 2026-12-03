@@ -8,6 +8,7 @@ from app.core.pagination import PageParams
 from app.modules.memberships.models import Membership
 from app.modules.memberships.repositories.membership_repository import MembershipRepository
 from app.modules.memberships.schemas.membership import MembershipCreate, MembershipUpdate
+from app.modules.notifications.services import events
 from app.modules.users.services.user_service import UserService
 from app.modules.venues.services.venue_service import VenueService
 
@@ -36,10 +37,13 @@ class MembershipService:
 
     async def create_membership(self, data: MembershipCreate) -> Membership:
         await self.users.get_user(data.user_id)  # 404 if the user does not exist
-        await self.venues.get_venue(data.venue_id)
+        venue = await self.venues.get_venue(data.venue_id)
 
         membership = Membership(**data.model_dump())
         self.memberships.add(membership)
+        events.membership_granted(
+            self.session, data.user_id, venue.name, membership.discount_percent
+        )
         # overlap check ta database constraint kore, tai race condition hoy na
         await commit_or_conflict(self.session, OVERLAP_MESSAGE)
         await self.session.refresh(membership)

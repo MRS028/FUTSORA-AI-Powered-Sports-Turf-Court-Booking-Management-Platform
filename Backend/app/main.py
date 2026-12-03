@@ -22,6 +22,7 @@ from app.modules.bookings.controllers import booking_controller
 from app.modules.chat.controllers import chat_controller
 from app.modules.courts.controllers import court_controller
 from app.modules.memberships.controllers import membership_controller
+from app.modules.notifications.controllers import notification_controller
 from app.modules.payments.controllers import (
     payment_controller,
     refund_controller,
@@ -83,6 +84,7 @@ def create_app() -> FastAPI:
         court_controller.admin_router,
         membership_controller.router,
         settings_controller.router,
+        notification_controller.router,
         price_adjustment_controller.router,
         booking_controller.router,
         booking_controller.slot_router,

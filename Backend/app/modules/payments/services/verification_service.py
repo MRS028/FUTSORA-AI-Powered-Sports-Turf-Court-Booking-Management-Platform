@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import NotFoundError
 from app.integrations.payments.sslcommerz.schemas import ValidationResult
 from app.integrations.payments.sslcommerz.service import SSLCommerzGateway
+from app.modules.notifications.services import events
 from app.modules.payments.models import Payment, PaymentGateway, PaymentStatus
 from app.modules.payments.repositories.payment_repository import PaymentRepository
 from app.modules.payments.services.payment_rules import SETTLED_STATUSES, can_change
@@ -63,6 +64,7 @@ class VerificationService:
                 payment.status = PaymentStatus.PROCESSING
             payment.validation_status = reason or "risk_review"
             payment.validation_id = val_id
+            await events.payment_needs_review(self.session, payment)
         else:
             payment.validation_id = val_id
             payment.validation_status = result.status

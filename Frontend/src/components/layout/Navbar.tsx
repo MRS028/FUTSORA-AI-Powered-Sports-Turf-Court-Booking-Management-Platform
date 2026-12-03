@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router'
 import { LayoutDashboard, LogOut, Menu, Ticket, UserRound } from 'lucide-react'
 import { Logo } from '@/components/brand/Logo'
 import { ThemeToggle } from './ThemeToggle'
+import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
@@ -85,6 +86,7 @@ export function Navbar() {
 
         <div className="flex items-center gap-1.5">
           <ThemeToggle />
+          {token && user && <NotificationBell />}
           {token && user ? (
             <DropdownMenu>
               <DropdownMenuTrigger

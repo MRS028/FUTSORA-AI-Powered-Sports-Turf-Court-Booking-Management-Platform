@@ -12,6 +12,7 @@ from app.integrations.payments.sslcommerz.service import SSLCommerzGateway
 from app.modules.bookings.models import BookingStatus
 from app.modules.bookings.repositories.booking_repository import BookingRepository
 from app.modules.courts.repositories.court_repository import CourtRepository
+from app.modules.notifications.services import events
 from app.modules.payments.models import (
     Payment,
     PaymentGateway,
@@ -86,6 +87,7 @@ class RefundService:
             # offline refund: staff nijei taka ferot diyeche
             refund.status = RefundStatus.REFUNDED
             await self._update_payment(payment)
+            await events.refund_changed(self.session, refund, payment)
             return await self._save(refund)
 
         # gateway call er age save kori, jate network fail holeo record thake
@@ -105,6 +107,7 @@ class RefundService:
             return refund
 
         self._apply_request_result(refund, result)
+        await events.refund_changed(self.session, refund, payment)
         return await self._save(refund)
 
     async def synchronize(self, refund_id: int, gateway: SSLCommerzGateway) -> Refund:
@@ -125,6 +128,7 @@ class RefundService:
         if result.status == "refunded" and refund.status != RefundStatus.REFUNDED:
             refund.status = RefundStatus.REFUNDED
             await self._update_payment(payment)
+            await events.refund_changed(self.session, refund, payment)
         elif result.status != "processing":
             # "cancelled" is described unclearly in the documentation, so we do not guess
             logger.warning("Refund %s: gateway says %s, check manually", refund.id, result.status)
@@ -132,6 +136,8 @@ class RefundService:
 
     async def update_unknown(self, refund_id: int, data: RefundUpdate) -> Refund:
         refund = await self._get(refund_id)
+        payment = await self.session.get(Payment, refund.payment_id)
+        assert payment is not None
         if refund.status not in (RefundStatus.REQUESTED, RefundStatus.PROCESSING):
             raise ConflictError(f"A {refund.status} refund cannot be changed")
 
@@ -140,6 +146,7 @@ class RefundService:
         else:
             refund.gateway_reference = data.gateway_reference
             refund.status = RefundStatus.PROCESSING  # success only after synchronize
+        await events.refund_changed(self.session, refund, payment)
         return await self._save(refund)
 
     async def list_for_payment(
