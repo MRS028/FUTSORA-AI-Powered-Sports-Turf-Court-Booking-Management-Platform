@@ -5,6 +5,7 @@ import { BadgePercent, Camera, KeyRound, Loader2, Mail, Phone, Trash2 } from 'lu
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -123,9 +124,9 @@ function ChangePassword() {
           })
         }}
       >
-        <div className="space-y-1.5"><Label>Current password</Label><Input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></div>
-        <div className="space-y-1.5"><Label>New password</Label><Input type="password" autoComplete="new-password" placeholder="At least 8 characters" value={next} onChange={(e) => setNext(e.target.value)} /></div>
-        <div className="space-y-1.5"><Label>Repeat new password</Label><Input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />{mismatch && <p className="text-xs text-destructive">Does not match</p>}</div>
+        <div className="space-y-1.5"><Label>Current password</Label><PasswordInput autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></div>
+        <div className="space-y-1.5"><Label>New password</Label><PasswordInput autoComplete="new-password" placeholder="At least 8 characters" value={next} onChange={(e) => setNext(e.target.value)} /></div>
+        <div className="space-y-1.5"><Label>Repeat new password</Label><PasswordInput autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />{mismatch && <p className="text-xs text-destructive">Does not match</p>}</div>
         <div className="sm:col-span-3">
           <Button type="submit" disabled={!current || next.length < 8 || next !== again || change.isPending}>{change.isPending && <Loader2 className="size-4 animate-spin" />} Change password</Button>
         </div>

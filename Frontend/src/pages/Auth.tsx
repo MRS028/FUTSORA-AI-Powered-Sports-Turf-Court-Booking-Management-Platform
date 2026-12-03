@@ -11,6 +11,7 @@ import { AuthShell } from '@/components/auth/AuthShell'
 import { CheckInbox } from '@/components/auth/CheckInbox'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Label } from '@/components/ui/label'
 
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
@@ -63,7 +64,7 @@ export function LoginPage() {
           <Input type="email" autoComplete="email" placeholder="you@example.com" {...register('email')} />
         </Field>
         <Field label="Password" error={errors.password?.message}>
-          <Input type="password" autoComplete="current-password" placeholder="••••••••" {...register('password')} />
+          <PasswordInput autoComplete="current-password" placeholder="••••••••" {...register('password')} />
         </Field>
         <Button type="submit" className="w-full" size="lg" disabled={login.isPending}>
           {login.isPending && <Loader2 className="size-4 animate-spin" />} Sign in
@@ -73,19 +74,22 @@ export function LoginPage() {
   )
 }
 
-const registerSchema = z.object({
-  name: z.string().min(2, 'Enter your name'),
-  email: z.string().email('Enter a valid email'),
-  phone: z.string().min(11, 'Enter a valid phone number'),
-  password: z.string().min(8, 'At least 8 characters'),
-})
+const registerSchema = z
+  .object({
+    name: z.string().min(2, 'Enter your name'),
+    email: z.string().email('Enter a valid email'),
+    phone: z.string().min(11, 'Enter a valid phone number'),
+    password: z.string().min(8, 'At least 8 characters'),
+    confirm: z.string().min(1, 'Type the password again'),
+  })
+  .refine((values) => values.password === values.confirm, { path: ['confirm'], message: 'Passwords do not match' })
 
 export function RegisterPage() {
   const signUp = useRegister()
   const [sentTo, setSentTo] = useState<string | null>(null)
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(registerSchema) })
 
-  const onSubmit = handleSubmit((values) =>
+  const onSubmit = handleSubmit(({ confirm: _confirm, ...values }) =>
     signUp.mutate(values, {
       // no auto login: the account is active only after the link in the email is clicked
       onSuccess: () => setSentTo(values.email),
@@ -112,7 +116,10 @@ export function RegisterPage() {
           <Input type="tel" autoComplete="tel" placeholder="01XXXXXXXXX" {...register('phone')} />
         </Field>
         <Field label="Password" error={errors.password?.message}>
-          <Input type="password" autoComplete="new-password" placeholder="At least 8 characters" {...register('password')} />
+          <PasswordInput autoComplete="new-password" placeholder="At least 8 characters" {...register('password')} />
+        </Field>
+        <Field label="Confirm password" error={errors.confirm?.message}>
+          <PasswordInput autoComplete="new-password" placeholder="Type it again" {...register('confirm')} />
         </Field>
         <Button type="submit" className="w-full" size="lg" disabled={busy}>
           {busy && <Loader2 className="size-4 animate-spin" />} Create account
