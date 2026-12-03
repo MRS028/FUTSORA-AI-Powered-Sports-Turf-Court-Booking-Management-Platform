@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.modules.bookings.models import Booking
+from app.modules.bookings.models import Booking, BookingStatus
 from app.modules.courts.models import Court
 from app.modules.notifications.services.notifier import notify, notify_staff
 from app.modules.payments.models import Payment, Refund, RefundStatus
@@ -101,7 +101,7 @@ async def booking_cancelled(
         text = f"You cancelled {label}."
         if paid:
             text += " The venue will review your refund according to its cancellation policy."
-        notify(session, booking.user_id, "booking", "Booking cancelled", text, link)
+        notify(session, booking.user_id, "booking", "Booking cancelled", text, link, email=True)
         name = await _customer_name(session, booking.user_id)
         text = f"{name} cancelled {label}."
         if paid:
@@ -122,6 +122,7 @@ async def booking_cancelled(
             "Your booking was cancelled",
             f"The venue cancelled {label}. Please contact the venue if you have questions.",
             link,
+            email=True,
         )
 
 
@@ -133,6 +134,7 @@ def hold_expired(session: AsyncSession, booking_id: int, user_id: int) -> None:
         "Slot released",
         f"Booking #{booking_id} was not paid in time, so the slot was released.",
         _link(booking_id),
+        email=True,
     )
 
 
@@ -148,6 +150,8 @@ async def payment_received(session: AsyncSession, payment: Payment, booking: Boo
         "Payment received",
         f"We received {_money(payment.amount)} for {label}.",
         f"/bookings/{booking.id}/invoice",
+        # the confirmation mail already carries the first payment and its invoice
+        email=booking.status != BookingStatus.PENDING,
     )
     name = await _customer_name(session, payment.user_id)
     await notify_staff(
@@ -187,6 +191,7 @@ async def payment_needs_review(session: AsyncSession, payment: Payment) -> None:
         "Payment is being checked",
         f"Your payment of {_money(payment.amount)} is being checked. We will tell you the result.",
         _link(payment.booking_id),
+        email=True,
     )
 
 
@@ -198,6 +203,7 @@ def payment_rejected(session: AsyncSession, payment: Payment) -> None:
         "Payment not accepted",
         f"Your payment of {_money(payment.amount)} was not accepted. Please try again.",
         _link(payment.booking_id),
+        email=True,
     )
 
 
@@ -226,6 +232,7 @@ async def refund_changed(session: AsyncSession, refund: Refund, payment: Payment
         title,
         text.format(amount=_money(refund.amount)),
         _link(payment.booking_id),
+        email=True,
     )
     if refund.status == RefundStatus.FAILED:
         await notify_staff(

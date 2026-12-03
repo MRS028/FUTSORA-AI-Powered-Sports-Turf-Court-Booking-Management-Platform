@@ -60,3 +60,12 @@ def booking_confirmed_email(
         + f'<p><a href="{escape(invoice_link)}">Open the invoice</a></p>',
     )
     return subject, text, html
+
+
+def notification_email(name: str, title: str, body: str, link: str | None) -> tuple[str, str, str]:
+    """The email copy of an in-app notification."""
+    text = f"Hi {name},\n\n{body}\n" + (f"\nOpen: {link}\n" if link else "")
+    html_body = f"<p>Hi {escape(name)},</p><p>{escape(body)}</p>"
+    if link:
+        html_body += _button(link, "Open FUTSORA")
+    return title, text, _wrap(title, html_body)

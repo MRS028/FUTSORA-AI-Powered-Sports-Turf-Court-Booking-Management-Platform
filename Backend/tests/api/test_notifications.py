@@ -1,4 +1,6 @@
 # ruff: noqa: F811
+import asyncio
+
 from tests.api.test_payments import shop  # noqa: F401
 
 URL = "/api/v1/notifications"
@@ -62,3 +64,50 @@ async def test_nobody_can_read_someone_elses_notification(api, shop):
 async def test_login_is_needed(api):
     assert (await api.get(URL)).status_code == 401
     assert (await api.get(f"{URL}/unread-count")).status_code == 401
+
+
+# ---- email copies of the important ones ----
+
+
+async def test_cancellation_by_staff_is_also_emailed(
+    api, shop, outbox, monkeypatch, session_factory
+):
+    monkeypatch.setattr(
+        "app.modules.notifications.services.email_copy.get_session_factory", lambda: session_factory
+    )
+    base = f"/api/v1/bookings/{shop['booking_id']}"
+
+    await api.post(f"{base}/cancel", headers=shop["headers"]["admin"])
+    await asyncio.sleep(0.5)  # the mail is sent by a background task after the commit
+
+    mails = [m for m in outbox if m["To"] == "player@example.com"]
+    assert [m["Subject"] for m in mails] == ["Your booking was cancelled"]
+    assert "Demo Arena" in mails[0].get_body(("plain",)).get_content()
+
+
+async def test_a_booking_that_only_holds_a_slot_sends_no_email(
+    api, shop, outbox, monkeypatch, session_factory
+):
+    monkeypatch.setattr(
+        "app.modules.notifications.services.email_copy.get_session_factory", lambda: session_factory
+    )
+    await asyncio.sleep(0.5)
+    assert outbox == []  # "Slot held" and "New booking" are in the app only
+
+
+async def test_email_copies_can_be_turned_off(api, shop, outbox, monkeypatch, session_factory):
+    monkeypatch.setattr(
+        "app.modules.notifications.services.email_copy.get_session_factory", lambda: session_factory
+    )
+    await api.patch(
+        "/api/v1/admin/settings",
+        headers=shop["headers"]["admin"],
+        json={"values": {"email_notifications": False}},
+    )
+    base = f"/api/v1/bookings/{shop['booking_id']}"
+
+    await api.post(f"{base}/cancel", headers=shop["headers"]["admin"])
+    await asyncio.sleep(0.5)
+
+    assert outbox == []
+    assert "Your booking was cancelled" in await titles(api, shop["headers"]["player"])

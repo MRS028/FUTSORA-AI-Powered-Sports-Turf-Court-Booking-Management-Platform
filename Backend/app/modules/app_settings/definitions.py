@@ -88,6 +88,15 @@ DEFINITIONS: tuple[SettingDef, ...] = (
         maximum=20,
     ),
     SettingDef(
+        "email_notifications",
+        "booking",
+        "Also email important notifications",
+        "Players get an email copy of cancellations, payments and refunds. "
+        "Needs the email server to be set up.",
+        "bool",
+        lambda: True,
+    ),
+    SettingDef(
         "auto_refund_on_cancel",
         "booking",
         "Refund online payments automatically on cancel",

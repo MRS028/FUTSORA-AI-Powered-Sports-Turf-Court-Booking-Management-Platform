@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.notifications.models import Notification
+from app.modules.notifications.services.email_copy import queue_email
 from app.modules.users.models import User, UserRole
 
 TITLE_MAX = 120
@@ -18,12 +19,16 @@ def notify(
     title: str,
     body: str,
     link: str | None = None,
+    *,
+    email: bool = False,
 ) -> None:
     session.add(
         Notification(
             user_id=user_id, kind=kind, title=title[:TITLE_MAX], body=body[:BODY_MAX], link=link
         )
     )
+    if email:
+        queue_email(session.sync_session, user_id, title[:TITLE_MAX], body[:BODY_MAX], link)
 
 
 async def notify_staff(
