@@ -14,8 +14,8 @@ class SettingResponse(BaseModel):
     value: Any
     default: Any
     is_default: bool
-    minimum: int | None = None
-    maximum: int | None = None
+    minimum: float | None = None
+    maximum: float | None = None
     max_length: int | None = None
 
 

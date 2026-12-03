@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from app.core.config import get_settings
 
-Kind = Literal["bool", "int", "text"]
+Kind = Literal["bool", "int", "float", "text"]
 
 
 @dataclass(frozen=True)
@@ -17,8 +17,8 @@ class SettingDef:
     description: str
     kind: Kind
     default: Callable[[], Any]  # the value from .env, used until an admin changes it
-    minimum: int | None = None
-    maximum: int | None = None
+    minimum: float | None = None
+    maximum: float | None = None
     max_length: int = 1000
 
 
@@ -66,6 +66,16 @@ DEFINITIONS: tuple[SettingDef, ...] = (
         "text",
         lambda: "",
         max_length=1000,
+    ),
+    SettingDef(
+        "knowledge_min_score",
+        "ai",
+        "Venue rules search: minimum match",
+        "0 to 1. Higher gives 'not found' more often (safe); lower lets weak matches through.",
+        "float",
+        lambda: get_settings().knowledge_min_score,
+        minimum=0.5,
+        maximum=0.99,
     ),
     SettingDef(
         "max_pending_bookings",

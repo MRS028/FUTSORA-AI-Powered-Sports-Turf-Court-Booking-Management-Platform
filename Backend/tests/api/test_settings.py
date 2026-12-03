@@ -49,6 +49,8 @@ async def test_admin_sees_defaults_and_can_change_and_reset_a_setting(api, admin
         ({"assistant_max_tool_rounds": 50}, 422),  # above the limit
         ({"assistant_max_tool_rounds": "3"}, 422),  # wrong type
         ({"assistant_enabled": "yes"}, 422),
+        ({"knowledge_min_score": 1.5}, 422),
+        ({"knowledge_min_score": "0.8"}, 422),
         ({"assistant_instructions": "x" * 1001}, 422),
         ({"jwt_secret_key": "anything"}, 404),  # only listed settings exist
         ({}, 422),
@@ -129,3 +131,11 @@ async def test_status_shows_what_is_set_up_but_never_a_secret(api, admin_headers
     text = response.text.lower()
     assert "password" not in text
     assert "secret" not in text
+
+
+async def test_search_threshold_accepts_a_decimal_and_returns_the_number(api, admin_headers):
+    saved = await api.patch(
+        SETTINGS, headers=admin_headers, json={"values": {"knowledge_min_score": 0.85}}
+    )
+
+    assert by_key(saved)["knowledge_min_score"]["value"] == 0.85

@@ -15,6 +15,8 @@ def parse(definition: SettingDef, text: str) -> Any:
         return text == "true"
     if definition.kind == "int":
         return int(text)
+    if definition.kind == "float":
+        return float(text)
     return text
 
 
@@ -25,9 +27,10 @@ def check(definition: SettingDef, value: Any) -> Any:
         if not isinstance(value, bool):
             raise BusinessRuleError(f"{label}: send true or false")
         return value
-    if definition.kind == "int":
-        if isinstance(value, bool) or not isinstance(value, int):
-            raise BusinessRuleError(f"{label}: send a whole number")
+    if definition.kind in ("int", "float"):
+        is_number = isinstance(value, int | float) and not isinstance(value, bool)
+        if not is_number or (definition.kind == "int" and not isinstance(value, int)):
+            raise BusinessRuleError(f"{label}: send a number")
         low, high = definition.minimum, definition.maximum
         if (low is not None and value < low) or (high is not None and value > high):
             raise BusinessRuleError(f"{label}: must be between {low} and {high}")

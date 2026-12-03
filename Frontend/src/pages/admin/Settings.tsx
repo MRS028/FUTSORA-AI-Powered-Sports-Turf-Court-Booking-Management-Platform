@@ -38,8 +38,8 @@ function SettingRow({ item, onSave, saving }: { item: Setting; onSave: (value: V
       <div className="flex flex-col items-stretch gap-2 sm:w-80">
         {item.kind === 'bool' ? (
           <Switch checked={draft as boolean} disabled={saving} onCheckedChange={(value) => { setDraft(value); onSave(value) }} />
-        ) : item.kind === 'int' ? (
-          <Input type="number" min={item.minimum ?? undefined} max={item.maximum ?? undefined} value={String(draft)} onChange={(e) => setDraft(Number(e.target.value))} />
+        ) : item.kind === 'int' || item.kind === 'float' ? (
+          <Input type="number" step={item.kind === 'float' ? 0.01 : 1} min={item.minimum ?? undefined} max={item.maximum ?? undefined} value={String(draft)} onChange={(e) => setDraft(Number(e.target.value))} />
         ) : (item.max_length ?? 0) > 200 ? (
           <Textarea rows={4} maxLength={item.max_length ?? undefined} value={String(draft)} onChange={(e) => setDraft(e.target.value)} />
         ) : (
