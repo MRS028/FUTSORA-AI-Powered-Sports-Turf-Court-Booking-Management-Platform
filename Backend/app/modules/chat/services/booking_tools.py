@@ -25,6 +25,7 @@ from app.modules.chat.schemas.tools import (
     FreeSlotsArgs,
     PriceQuoteArgs,
     ProposeBookingArgs,
+    RequestLoginArgs,
 )
 from app.modules.courts.schemas.court import CourtFilters
 from app.modules.courts.services.court_service import CourtService
@@ -111,6 +112,13 @@ async def price_quote(session: AsyncSession, user: User | None, args: PriceQuote
         "total_bdt": str(quote.total_price),
         "advance_to_pay_bdt": str(quote.advance_amount),
     }
+
+
+async def request_login(session: AsyncSession, user: User | None, args: RequestLoginArgs) -> dict:
+    # the executor raises the login_required flag; a signed in user needs nothing
+    if user is not None:
+        return {"message": "The user is already signed in."}
+    return {"message": "A Sign in button is shown to the user. Ask them to sign in to continue."}
 
 
 async def propose_booking(session: AsyncSession, user: User, args: ProposeBookingArgs) -> dict:

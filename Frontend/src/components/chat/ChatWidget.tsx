@@ -34,6 +34,7 @@ const TOOL_LABEL: Record<string, string> = {
   price_quote: 'Calculated a price',
   booking_status: 'Checked your bookings',
   propose_booking: 'Prepared a booking',
+  request_login: 'Sign in needed',
   search_knowledge: 'Searched venue rules',
   daily_revenue: 'Read the daily report',
 }

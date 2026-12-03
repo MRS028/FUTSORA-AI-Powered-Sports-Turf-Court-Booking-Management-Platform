@@ -77,6 +77,16 @@ TOOLS = {
         ),
         Tool(
             _spec(
+                "request_login",
+                "Call this when a guest (not signed in) wants to book or see their own bookings. "
+                "It shows a Sign in button under your answer.",
+                {},
+            ),
+            args.RequestLoginArgs,
+            booking_tools.request_login,
+        ),
+        Tool(
+            _spec(
                 "propose_booking",
                 "Prepare a booking for the user to confirm: it checks the slots and gives the "
                 "price. This does NOT book anything. Use it when the user wants to book, after "
@@ -180,6 +190,8 @@ class ToolExecutor:
         except AppError as error:
             result = {"error": error.message}
 
+        if call.name == "request_login" and self.user is None:
+            self.login_required = True
         if call.name == "propose_booking" and "proposal" in result:
             self.proposal = result["proposal"]  # the controller sends it to the Confirm button
         self.used.append(call.name)

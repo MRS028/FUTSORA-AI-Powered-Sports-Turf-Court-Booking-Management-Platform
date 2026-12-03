@@ -62,6 +62,7 @@ async def test_each_role_is_offered_only_its_own_tools(api, shop, llm):  # noqa:
         "price_quote",
         "booking_status",
         "propose_booking",
+        "request_login",
     }
     assert admin_tools == player_tools | {"daily_revenue"}
 
@@ -272,3 +273,14 @@ async def test_proposal_for_a_taken_slot_is_an_error_not_a_proposal(api, shop, l
 
     assert response.json()["booking_proposal"] is None
     assert "error" in tool_results(llm)[0]
+
+
+async def test_request_login_tool_shows_the_sign_in_button_to_guests_only(api, shop, llm):
+    llm.replies = [asks(("request_login", {})), LLMReply(text="Please sign in.")]
+    guest = await api.post(CHAT, json={"message": "I want to book"})
+
+    llm.replies = [asks(("request_login", {})), LLMReply(text="You are signed in.")]
+    member = await chat(api, shop)
+
+    assert guest.json()["login_required"] is True
+    assert member.json()["login_required"] is False

@@ -37,3 +37,7 @@ class SearchKnowledgeArgs(BaseModel):
 
 class DailyRevenueArgs(BaseModel):
     day: date | None = None
+
+
+class RequestLoginArgs(BaseModel):
+    pass
