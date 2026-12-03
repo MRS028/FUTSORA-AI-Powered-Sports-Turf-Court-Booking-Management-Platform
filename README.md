@@ -617,6 +617,8 @@ How the frontend stays safe:
 - Types are generated from the backend OpenAPI (`npm run gen:api` in `Frontend/`), so a changed API fails the
   build instead of failing for users.
 
+Free hosting (Neon + Render + Vercel) is described step by step in [docs/deployment.md](docs/deployment.md), and `render.yaml` is the Render blueprint.
+
 Deploying the frontend on its own (for example Vercel): set `VITE_API_URL` to the public address of the API
 (see `Frontend/.env.example`), and on the API set `FRONTEND_URL` to the address of the site. `FRONTEND_URL` turns on
 CORS for that one origin and sends the payment gateway redirects back to `/payment/result`.

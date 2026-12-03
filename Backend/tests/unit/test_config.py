@@ -44,6 +44,13 @@ def test_production_requires_integration_secrets():
         build_settings(app_env="production")
 
 
+def test_production_does_not_need_the_embedding_service():
+    with pytest.raises(ValidationError) as error:
+        build_settings(app_env="production")
+
+    assert "EMBEDDING" not in str(error.value)  # optional: only the venue rules search needs it
+
+
 def test_startup_error_names_the_setting_but_hides_the_value(monkeypatch):
     monkeypatch.setenv("JWT_SECRET_KEY", "secret-value")
 

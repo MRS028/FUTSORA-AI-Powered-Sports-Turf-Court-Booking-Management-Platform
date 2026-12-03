@@ -12,13 +12,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 
 # these are only mandatory in production
+# (embedding_* is optional: without it the assistant works but cannot search the venue rules)
 PRODUCTION_REQUIRED_FIELDS = (
     "llm_provider",
     "llm_api_key",
     "llm_model",
-    "embedding_service_url",
-    "embedding_model",
-    "embedding_dimension",
     "sslcommerz_store_id",
     "sslcommerz_store_password",
     "sslcommerz_base_url",

@@ -1,0 +1,58 @@
+# Render Blueprint for the FUTSORA API (free plan). Database: Neon (free). Frontend: Vercel (free).
+# Full steps are in docs/deployment.md. Values marked sync:false are typed in the Render dashboard,
+# so no secret is ever written in this file.
+services:
+  - type: web
+    name: futsora-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health/ready
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL # postgresql+asyncpg://USER:PASSWORD@HOST/DB?ssl=require  (from Neon)
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true # Render makes a long random secret
+      - key: LLM_PROVIDER
+        value: openrouter
+      - key: LLM_MODEL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: SSLCOMMERZ_STORE_ID
+        sync: false
+      - key: SSLCOMMERZ_STORE_PASSWORD
+        sync: false
+      - key: SSLCOMMERZ_IS_SANDBOX
+        value: "true"
+      - key: SSLCOMMERZ_BASE_URL
+        value: https://sandbox.sslcommerz.com
+      - key: PAYMENT_SUCCESS_URL # https://<your-api>.onrender.com/api/v1/payments/sslcommerz/success
+        sync: false
+      - key: PAYMENT_FAIL_URL
+        sync: false
+      - key: PAYMENT_CANCEL_URL
+        sync: false
+      - key: PAYMENT_IPN_URL
+        sync: false
+      - key: FRONTEND_URL # https://<your-app>.vercel.app
+        sync: false
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS # a Google app password
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
