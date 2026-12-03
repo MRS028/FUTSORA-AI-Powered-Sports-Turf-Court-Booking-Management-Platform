@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -34,7 +35,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 // ---------- venue create / edit ----------
 function VenueDialog({ venue, open, onClose }: { venue: Venue | null; open: boolean; onClose: () => void }) {
   const { createVenue, updateVenue } = useCatalogActions()
-  const [form, setForm] = useState({ name: '', area: '', address: '', open: '06:00', close: '00:00', slot: 90, image: '' })
+  const BLANK = { name: '', area: '', address: '', open: '00:00', close: '00:00', slot: 90, image: '', all_day: true, phone: '', description: '', facilities: '', terms: '' }
+  const [form, setForm] = useState(BLANK)
   const [seen, setSeen] = useState<string>('')
 
   // fill the form when the dialog opens for another venue
@@ -43,19 +45,30 @@ function VenueDialog({ venue, open, onClose }: { venue: Venue | null; open: bool
     setSeen(key)
     if (open) {
       setForm(venue
-        ? { name: venue.name, area: venue.area, address: venue.address, open: hhmm(venue.open_time), close: hhmm(venue.close_time), slot: venue.slot_minutes, image: venue.image_url ?? '' }
-        : { name: '', area: '', address: '', open: '06:00', close: '00:00', slot: 90, image: '' })
+        ? {
+            name: venue.name, area: venue.area, address: venue.address, open: hhmm(venue.open_time), close: hhmm(venue.close_time), slot: venue.slot_minutes,
+            image: venue.image_url ?? '', all_day: !!venue.open_24_hours, phone: venue.phone ?? '', description: venue.description ?? '',
+            facilities: (venue.facilities ?? []).join(', '), terms: venue.terms ?? '',
+          }
+        : BLANK)
     }
   }
 
   // closing earlier than opening means the next day, 00:00 = midnight
   const minutes = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5))
-  const openMinutes = (minutes(form.close) - minutes(form.open) + 1440) % 1440 || 1440
-  const wholeSlots = openMinutes % 90 === 0
+  const openMinutes = form.all_day ? 1440 : (minutes(form.close) - minutes(form.open) + 1440) % 1440 || 1440
+  const wholeSlots = openMinutes % 90 === 0 && (form.all_day || form.open !== form.close)
 
   const busy = createVenue.isPending || updateVenue.isPending
   function save() {
-    const body = { name: form.name.trim(), area: form.area.trim(), address: form.address.trim(), open_time: withSeconds(form.open), close_time: withSeconds(form.close), slot_minutes: 90, image_url: form.image }
+    // 24 hours is stored as 00:00 - 00:00
+    const open = form.all_day ? '00:00' : form.open
+    const close = form.all_day ? '00:00' : form.close
+    const body = {
+      name: form.name.trim(), area: form.area.trim(), address: form.address.trim(), open_time: withSeconds(open), close_time: withSeconds(close),
+      slot_minutes: 90, image_url: form.image, phone: form.phone.trim(), description: form.description.trim(), terms: form.terms.trim(),
+      facilities: form.facilities.split(',').map((item) => item.trim()).filter(Boolean),
+    }
     const options = { onSuccess: () => { toast.success('Venue saved'); onClose() }, onError: failMessage }
     if (venue) updateVenue.mutate({ id: venue.id, ...body }, options)
     else createVenue.mutate(body, options)
@@ -70,9 +83,20 @@ function VenueDialog({ venue, open, onClose }: { venue: Venue | null; open: bool
           <Field label="Area"><Input value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} /></Field>
           <div className="sm:col-span-2"><Field label="Address"><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field></div>
           <div className="sm:col-span-2"><ImageField value={form.image} onChange={(image) => setForm({ ...form, image })} /></div>
-          <Field label="Opens"><Input type="time" value={form.open} onChange={(e) => setForm({ ...form, open: e.target.value })} /></Field>
-          <Field label="Closes"><Input type="time" value={form.close} onChange={(e) => setForm({ ...form, close: e.target.value })} /></Field>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <Switch checked={form.all_day} onCheckedChange={(value) => setForm({ ...form, all_day: value })} /> Open 24 hours, every day (turn off to set opening hours)
+          </label>
+          {!form.all_day && (
+            <>
+              <Field label="Opens"><Input type="time" value={form.open} onChange={(e) => setForm({ ...form, open: e.target.value })} /></Field>
+              <Field label="Closes"><Input type="time" value={form.close} onChange={(e) => setForm({ ...form, close: e.target.value })} /></Field>
+            </>
+          )}
           <Field label="Slot length (minutes)"><Input value={90} disabled readOnly /></Field>
+          <Field label="Phone"><Input type="tel" placeholder="01XXXXXXXXX" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+          <Field label="Facilities (comma separated)"><Input placeholder="Parking, Floodlights, Washroom" value={form.facilities} onChange={(e) => setForm({ ...form, facilities: e.target.value })} /></Field>
+          <div className="sm:col-span-2"><Field label="Description"><Textarea rows={2} maxLength={1000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field></div>
+          <div className="sm:col-span-2"><Field label="Terms and conditions (customers see this before booking)"><Textarea rows={5} maxLength={4000} value={form.terms} onChange={(e) => setForm({ ...form, terms: e.target.value })} /></Field></div>
           {!wholeSlots && <p className="text-xs text-destructive sm:col-span-2">Opening hours must be a whole number of 90 minute slots (for example 6 hours = 4 slots).</p>}
         </div>
         <DialogFooter>
@@ -289,7 +313,7 @@ export function AdminVenuesPage() {
                 <button className="block w-full text-left" onClick={() => setSelectedId(venue.id)}>
                   <p className="font-display text-lg font-bold">{venue.name}</p>
                   <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="size-3.5" /> {venue.area}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{hhmm(venue.open_time)} - {hhmm(venue.close_time)} · {venue.slot_minutes} min slots</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{venue.open_24_hours ? 'Open 24 hours' : `${hhmm(venue.open_time)} - ${hhmm(venue.close_time)}`} · {venue.slot_minutes} min slots</p>
                 </button>
                 <div className="mt-3 flex items-center justify-between">
                   <label className="flex items-center gap-2 text-xs text-muted-foreground">

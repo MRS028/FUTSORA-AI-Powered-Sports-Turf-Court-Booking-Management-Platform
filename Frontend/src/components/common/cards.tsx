@@ -3,7 +3,7 @@ import { ArrowUpRight, Clock, Goal, MapPin, Trophy, Users, Zap } from 'lucide-re
 import type { LucideIcon } from 'lucide-react'
 import type { Court, Venue } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
-import { clock, money, sportLabel } from '@/lib/format'
+import { money, openingText, sportLabel } from '@/lib/format'
 
 // no photos in the demo data, so every sport gets its own colourful "cover"
 const SPORT_STYLE: Record<string, { icon: LucideIcon; cover: string }> = {
@@ -80,7 +80,7 @@ export function VenueCard({ venue }: { venue: Venue }) {
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Badge variant="secondary">{venue.area}</Badge>
         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-          <Clock className="size-3.5" /> {clock(venue.open_time)} - {clock(venue.close_time)}
+          <Clock className="size-3.5" /> {openingText(venue)}
         </span>
       </div>
     </Link>

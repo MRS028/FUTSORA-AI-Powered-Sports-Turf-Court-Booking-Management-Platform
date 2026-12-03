@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { CalendarClock, Loader2, Lock, Tag, X } from 'lucide-react'
@@ -13,10 +13,12 @@ import { dayOf, money, timeOf } from '@/lib/format'
 interface Props {
   courtId: number
   selected: Slot[] // slots in time order, one after the other
+  terms?: string | null // the venue's terms and conditions, the customer must accept them
   onClear: () => void
 }
 
-export function BookingPanel({ courtId, selected, onClear }: Props) {
+export function BookingPanel({ courtId, selected, terms, onClear }: Props) {
+  const [agreed, setAgreed] = useState(false)
   const navigate = useNavigate()
   const token = useAuth((state) => state.token)
   const quote = useQuote()
@@ -120,8 +122,21 @@ export function BookingPanel({ courtId, selected, onClear }: Props) {
       {quote.isPending && token && <p className="mt-3 text-xs text-muted-foreground">Calculating the final price…</p>}
       {quote.error && <p className="mt-3 text-sm text-destructive">{quote.error instanceof ApiError ? quote.error.message : 'Could not get a price'}</p>}
 
+      {token && terms && (
+        <div className="mt-4 text-sm">
+          <details className="rounded-xl border bg-muted/40 px-3 py-2">
+            <summary className="cursor-pointer font-medium">Venue terms and conditions</summary>
+            <p className="mt-2 max-h-40 overflow-y-auto text-xs leading-relaxed whitespace-pre-line text-muted-foreground">{terms}</p>
+          </details>
+          <label className="mt-3 flex items-start gap-2 text-xs">
+            <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+            I have read and agree to the venue&apos;s terms and conditions.
+          </label>
+        </div>
+      )}
+
       {token ? (
-        <Button size="lg" className="mt-5 h-12 w-full text-base" onClick={bookAndPay} disabled={busy || !!quote.error || !q}>
+        <Button size="lg" className="mt-5 h-12 w-full text-base" onClick={bookAndPay} disabled={busy || !!quote.error || !q || (!!terms && !agreed)}>
           {busy ? <Loader2 className="size-4 animate-spin" /> : <Lock className="size-4" />}
           Book and pay advance
         </Button>

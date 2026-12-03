@@ -155,7 +155,7 @@ export function CourtDetailPage() {
 
         {/* price rules */}
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-          <BookingPanel courtId={id} selected={chosen} onClear={() => setPicked([])} />
+          <BookingPanel courtId={id} selected={chosen} terms={venue.data?.terms} onClear={() => setPicked([])} />
           <div className="rounded-3xl border bg-card p-6">
             <h3 className="font-semibold">Pricing</h3>
             <p className="mt-1 text-xs text-muted-foreground">Prices can change by day and time of day.</p>

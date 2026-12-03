@@ -2165,6 +2165,7 @@ export interface components {
             /**
              * Open Time
              * Format: time
+             * @default 00:00:00
              * @example 06:00
              */
             open_time: string;
@@ -2172,6 +2173,7 @@ export interface components {
              * Close Time
              * Format: time
              * @description earlier than open_time = next day
+             * @default 00:00:00
              * @example 23:00
              */
             close_time: string;
@@ -2183,6 +2185,17 @@ export interface components {
             slot_minutes: number;
             /** Image Url */
             image_url?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Facilities
+             * @default []
+             */
+            facilities: string[];
+            /** Terms */
+            terms?: string | null;
         };
         /**
          * VenuePolicyRequest
@@ -2245,6 +2258,22 @@ export interface components {
             is_active: boolean;
             /** Image Url */
             image_url?: string | null;
+            /**
+             * Open 24 Hours
+             * @default false
+             */
+            open_24_hours: boolean;
+            /** Description */
+            description?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Facilities
+             * @default []
+             */
+            facilities: string[];
+            /** Terms */
+            terms?: string | null;
         };
         /** VenueUpdate */
         VenueUpdate: {
@@ -2264,6 +2293,14 @@ export interface components {
             is_active?: boolean | null;
             /** Image Url */
             image_url?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Facilities */
+            facilities?: string[] | null;
+            /** Terms */
+            terms?: string | null;
         };
         /** VerifyEmailRequest */
         VerifyEmailRequest: {

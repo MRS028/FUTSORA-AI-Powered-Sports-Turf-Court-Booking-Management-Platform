@@ -1,10 +1,10 @@
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, Clock, MapPin, ShieldCheck, Timer, Undo2, Wallet } from 'lucide-react'
+import { ArrowLeft, Check, Clock, MapPin, Phone, ScrollText, ShieldCheck, Timer, Undo2, Wallet } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CardGridSkeleton, CourtCard } from '@/components/common/cards'
 import { EmptyState, ErrorState } from '@/components/common/states'
 import { useCourts, useVenue, useVenuePolicy } from '@/api/hooks'
-import { clock } from '@/lib/format'
+import { openingText } from '@/lib/format'
 
 export function VenueDetailPage() {
   const id = Number(useParams().id)
@@ -28,12 +28,27 @@ export function VenueDetailPage() {
           <div className="relative">
             <h1 className="text-3xl font-bold md:text-4xl">{venue.data.name}</h1>
             <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5"><MapPin className="size-4 text-primary" />{venue.data.address}</span>
+              <span className="inline-flex items-center gap-1.5"><MapPin className="size-4 text-primary" />{venue.data.area} · {venue.data.address}</span>
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="size-4 text-primary" />
-                {clock(venue.data.open_time)} - {clock(venue.data.close_time)}
+                {openingText(venue.data)}
               </span>
+              {venue.data.phone && (
+                <a href={`tel:${venue.data.phone}`} className="inline-flex items-center gap-1.5 hover:text-foreground">
+                  <Phone className="size-4 text-primary" />{venue.data.phone}
+                </a>
+              )}
             </div>
+            {venue.data.description && <p className="mt-5 max-w-2xl text-sm leading-relaxed">{venue.data.description}</p>}
+            {venue.data.facilities && venue.data.facilities.length > 0 && (
+              <ul className="mt-5 flex flex-wrap gap-2">
+                {venue.data.facilities.map((item) => (
+                  <li key={item} className="inline-flex items-center gap-1 rounded-full border bg-background/70 px-3 py-1 text-xs">
+                    <Check className="size-3 text-primary" />{item}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       )}
@@ -55,6 +70,13 @@ export function VenueDetailPage() {
             </div>
           ))}
         </div>
+      )}
+
+      {venue.data?.terms && (
+        <details className="mt-6 rounded-2xl border bg-card p-5">
+          <summary className="flex cursor-pointer items-center gap-2 font-semibold"><ScrollText className="size-4 text-primary" /> Terms and conditions</summary>
+          <p className="mt-3 text-sm leading-relaxed whitespace-pre-line text-muted-foreground">{venue.data.terms}</p>
+        </details>
       )}
 
       <h2 className="mt-12 mb-6 text-2xl font-bold">Courts</h2>

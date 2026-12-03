@@ -34,6 +34,11 @@ export function clock(value: string) {
   return format(date, 'h:mm a')
 }
 
+// "Open 24 hours" or "6:00 AM - 9:00 PM"
+export function openingText(venue: { open_time: string; close_time: string; open_24_hours?: boolean }) {
+  return venue.open_24_hours ? 'Open 24 hours' : `${clock(venue.open_time)} - ${clock(venue.close_time)}`
+}
+
 export function isoDate(date: Date) {
   return format(date, 'yyyy-MM-dd')
 }
