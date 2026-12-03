@@ -138,3 +138,48 @@ async def test_slots_are_90_minutes_unless_told_otherwise(api, admin_headers):
     assert good.status_code == 201
     assert good.json()["slot_minutes"] == 90
     assert uneven.status_code == 422  # 17 hours is not a whole number of 90 minute slots
+
+
+async def test_venue_is_open_24_hours_unless_the_admin_limits_it(api, admin_headers):
+    body = {"name": "Night Arena", "area": "Uttara", "address": "Road 1"}
+    created = (await api.post(VENUES, headers=admin_headers, json=body)).json()
+    court = (
+        await api.post(
+            "/api/v1/courts",
+            headers=admin_headers,
+            json={
+                "venue_id": created["id"],
+                "name": "Court A",
+                "sport_type": "futsal",
+                "capacity": 12,
+                "base_price": "1000",
+            },
+        )
+    ).json()
+    slots_url = f"/api/v1/courts/{court['id']}/slots"
+    day = {"date": "2030-01-07"}
+
+    all_day = await api.get(slots_url, params=day)
+    limited = await api.patch(
+        f"{VENUES}/{created['id']}",
+        headers=admin_headers,
+        json={"open_time": "06:00", "close_time": "21:00"},
+    )
+    shorter = await api.get(slots_url, params=day)
+    back = await api.patch(
+        f"{VENUES}/{created['id']}",
+        headers=admin_headers,
+        json={"open_time": "00:00", "close_time": "00:00"},
+    )
+    odd = await api.patch(
+        f"{VENUES}/{created['id']}",
+        headers=admin_headers,
+        json={"open_time": "06:00", "close_time": "06:00"},
+    )
+
+    assert created["open_24_hours"] is True
+    assert len(all_day.json()) == 16  # 24 hours in 90 minute slots
+    assert limited.json()["open_24_hours"] is False
+    assert len(shorter.json()) == 10
+    assert back.json()["open_24_hours"] is True
+    assert odd.status_code == 422  # business rule errors answer 422

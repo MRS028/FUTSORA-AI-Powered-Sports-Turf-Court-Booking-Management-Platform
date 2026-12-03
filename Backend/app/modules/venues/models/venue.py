@@ -30,6 +30,11 @@ class Venue(Base):
     is_active: Mapped[bool] = mapped_column(server_default=true())
     image_url: Mapped[str | None] = mapped_column(String(500))
 
+    @property
+    def open_24_hours(self) -> bool:
+        # 00:00 - 00:00 is how "open all day, every day" is stored
+        return self.open_time == self.close_time == time(0, 0)
+
     # lazy="raise" forces us to load relations on purpose and avoids N+1 queries
     courts: Mapped[list["Court"]] = relationship(back_populates="venue", lazy="raise")
     policy: Mapped["VenuePolicy | None"] = relationship(lazy="raise")

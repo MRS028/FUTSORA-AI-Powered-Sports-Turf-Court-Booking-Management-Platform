@@ -34,7 +34,7 @@ def days_in(first_day: date, last_day: date) -> list[date]:
 def open_minutes_per_day(open_time: time, close_time: time) -> int:
     opens = open_time.hour * 60 + open_time.minute
     closes = close_time.hour * 60 + close_time.minute
-    return (closes - opens) % (24 * 60)
+    return (closes - opens) % (24 * 60) or 24 * 60  # the same time twice = open 24 hours
 
 
 def percentage(part: Decimal | int, whole: Decimal | int) -> Decimal:

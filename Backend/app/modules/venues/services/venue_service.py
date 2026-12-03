@@ -16,11 +16,12 @@ def to_minutes(value: time) -> int:
 
 
 def check_opening_hours(open_time: time, close_time: time, slot_minutes: int) -> None:
-    if open_time == close_time:
-        raise BusinessRuleError("open_time and close_time cannot be the same")
+    if open_time == close_time and open_time != time(0, 0):
+        # the same time twice is only allowed as 00:00 - 00:00, which means open 24 hours
+        raise BusinessRuleError("For a venue open 24 hours use 00:00 for both times")
 
     # modulo 1440 dile rat 12 tar porer closing time o thik moto hisab hoy
-    open_duration = (to_minutes(close_time) - to_minutes(open_time)) % (24 * 60)
+    open_duration = (to_minutes(close_time) - to_minutes(open_time)) % (24 * 60) or 24 * 60
     if open_duration % slot_minutes != 0:
         raise BusinessRuleError("Opening hours must divide evenly into slots of slot_minutes")
 

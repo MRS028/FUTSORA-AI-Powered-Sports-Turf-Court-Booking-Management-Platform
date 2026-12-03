@@ -74,6 +74,7 @@ async def find_courts(session: AsyncSession, user: User | None, args: FindCourts
                 "area": venue.area,
                 "open": venue.open_time.strftime("%H:%M"),
                 "close": venue.close_time.strftime("%H:%M"),
+                "open_24_hours": venue.open_24_hours,
                 "slot_minutes": venue.slot_minutes,
             }
         )

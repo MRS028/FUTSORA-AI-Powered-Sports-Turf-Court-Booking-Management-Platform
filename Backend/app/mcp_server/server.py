@@ -124,6 +124,7 @@ def build_mcp_server(session_factory: SessionFactory | None = None) -> MCPServer
                 "address": venue.address,
                 "open": venue.open_time.strftime("%H:%M"),
                 "close": venue.close_time.strftime("%H:%M"),
+                "open_24_hours": venue.open_24_hours,
                 "courts": by_venue.get(venue.name, []),
             }
             for venue in found

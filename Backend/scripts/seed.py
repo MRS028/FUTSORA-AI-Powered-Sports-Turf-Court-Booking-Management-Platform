@@ -33,8 +33,8 @@ DEMO_VENUES: list[dict[str, Any]] = [
         "name": "Demo Kickoff Arena",
         "area": "Uttara",
         "address": "Demo address, Sector 0, Uttara, Dhaka",
-        "open_time": time(6),
-        "close_time": time(0),
+        "open_time": time(0),
+        "close_time": time(0),  # 00:00 - 00:00 = open 24 hours
         "slot_minutes": 90,
         "courts": [
             ("Futsal Turf A", SportType.FUTSAL, 12, "1500"),
@@ -58,8 +58,8 @@ DEMO_VENUES: list[dict[str, Any]] = [
         "name": "Demo Green Valley Sports Complex",
         "area": "Dhanmondi",
         "address": "Demo address, Road 0, Dhanmondi, Dhaka",
-        "open_time": time(7),
-        "close_time": time(22),
+        "open_time": time(0),
+        "close_time": time(0),  # 00:00 - 00:00 = open 24 hours
         "slot_minutes": 90,
         "courts": [
             ("Football Ground 1", SportType.FOOTBALL, 22, "4000"),
@@ -70,8 +70,8 @@ DEMO_VENUES: list[dict[str, Any]] = [
         "name": "Demo Banani Futsal Hub",
         "area": "Banani",
         "address": "Demo address, Road 0, Banani, Dhaka",
-        "open_time": time(6),
-        "close_time": time(0),
+        "open_time": time(0),
+        "close_time": time(0),  # 00:00 - 00:00 = open 24 hours
         "slot_minutes": 90,
         "courts": [
             ("Hub Turf 1", SportType.FUTSAL, 12, "2000"),
@@ -83,8 +83,8 @@ DEMO_VENUES: list[dict[str, Any]] = [
         "name": "Demo Gulshan Badminton Club",
         "area": "Gulshan",
         "address": "Demo address, Avenue 0, Gulshan, Dhaka",
-        "open_time": time(8),
-        "close_time": time(23),
+        "open_time": time(0),
+        "close_time": time(0),  # 00:00 - 00:00 = open 24 hours
         "slot_minutes": 90,
         "courts": [
             ("Court 1", SportType.BADMINTON, 4, "700"),
@@ -108,8 +108,8 @@ DEMO_VENUES: list[dict[str, Any]] = [
         "name": "Demo Bashundhara Arena",
         "area": "Bashundhara",
         "address": "Demo address, Block 0, Bashundhara R/A, Dhaka",
-        "open_time": time(7),
-        "close_time": time(23, 30),
+        "open_time": time(0),
+        "close_time": time(0),  # 00:00 - 00:00 = open 24 hours
         "slot_minutes": 90,
         "courts": [
             ("Main Football Turf", SportType.FOOTBALL, 22, "4500"),
@@ -121,8 +121,8 @@ DEMO_VENUES: list[dict[str, Any]] = [
         "name": "Demo Chattogram Port Turf",
         "area": "Agrabad",
         "address": "Demo address, Agrabad C/A, Chattogram",
-        "open_time": time(6),
-        "close_time": time(22, 30),
+        "open_time": time(0),
+        "close_time": time(0),  # 00:00 - 00:00 = open 24 hours
         "slot_minutes": 90,
         "courts": [
             ("Port Turf 1", SportType.FOOTBALL, 22, "3200"),
@@ -145,8 +145,8 @@ DEMO_VENUES: list[dict[str, Any]] = [
         "name": "Demo Rajshahi Padma Sports Park",
         "area": "Shaheb Bazar",
         "address": "Demo address, Shaheb Bazar, Rajshahi",
-        "open_time": time(6),
-        "close_time": time(22, 30),
+        "open_time": time(0),
+        "close_time": time(0),  # 00:00 - 00:00 = open 24 hours
         "slot_minutes": 90,
         "courts": [
             ("Padma Football Field", SportType.FOOTBALL, 22, "2800"),
@@ -157,8 +157,8 @@ DEMO_VENUES: list[dict[str, Any]] = [
         "name": "Demo Khulna Riverside Futsal",
         "area": "Sonadanga",
         "address": "Demo address, Sonadanga, Khulna",
-        "open_time": time(7),
-        "close_time": time(22),
+        "open_time": time(0),
+        "close_time": time(0),  # 00:00 - 00:00 = open 24 hours
         "slot_minutes": 90,
         "courts": [
             ("Riverside Turf 1", SportType.FUTSAL, 12, "1300"),
@@ -169,8 +169,8 @@ DEMO_VENUES: list[dict[str, Any]] = [
         "name": "Demo Uttara Pro Cricket Academy",
         "area": "Uttara",
         "address": "Demo address, Sector 0, Uttara, Dhaka",
-        "open_time": time(6),
-        "close_time": time(22, 30),
+        "open_time": time(0),
+        "close_time": time(0),  # 00:00 - 00:00 = open 24 hours
         "slot_minutes": 90,
         "courts": [
             ("Academy Turf 1", SportType.CRICKET, 16, "2600"),

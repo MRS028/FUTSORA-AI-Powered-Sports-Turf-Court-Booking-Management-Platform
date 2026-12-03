@@ -24,8 +24,11 @@ class VenueCreate(RequestModel):
     name: TitleText
     area: ShortText
     address: LongText
-    open_time: time = Field(examples=["06:00"])
-    close_time: time = Field(examples=["23:00"], description="earlier than open_time = next day")
+    # default 00:00 - 00:00 = open 24 hours, every day. Give real hours to limit it.
+    open_time: time = Field(time(0, 0), examples=["06:00"])
+    close_time: time = Field(
+        time(0, 0), examples=["23:00"], description="earlier than open_time = next day"
+    )
     # every FUTSORA slot is 90 minutes; opening hours must be a whole number of slots
     slot_minutes: int = Field(90, ge=15, le=240, examples=[90])
     image_url: ImageUrl | None = None
@@ -58,6 +61,7 @@ class VenueResponse(BaseModel):
     slot_minutes: int
     is_active: bool
     image_url: str | None = None
+    open_24_hours: bool = False
 
 
 class VenuePolicyRequest(RequestModel):
