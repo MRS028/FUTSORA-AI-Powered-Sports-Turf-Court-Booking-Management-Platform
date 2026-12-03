@@ -12,6 +12,8 @@ import { MyBookingsPage } from '@/pages/MyBookings'
 import { BookingDetailPage } from '@/pages/BookingDetail'
 import { PaymentResultPage } from '@/pages/PaymentResult'
 import { ProfilePage } from '@/pages/Profile'
+import { AdminLayout } from '@/components/admin/AdminLayout'
+import { OverviewPage } from '@/pages/admin/Overview'
 
 export const router = createBrowserRouter([
   {
@@ -31,6 +33,18 @@ export const router = createBrowserRouter([
           { path: '/bookings/:id', element: <BookingDetailPage /> },
           { path: '/payment/result', element: <PaymentResultPage /> },
           { path: '/profile', element: <ProfilePage /> },
+        ],
+      },
+      {
+        element: <RequireAuth roles={['admin', 'staff']} />,
+        children: [
+          {
+            path: '/admin',
+            element: <AdminLayout />,
+            children: [
+              { index: true, element: <OverviewPage /> },
+            ],
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

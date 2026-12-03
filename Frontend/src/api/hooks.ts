@@ -6,6 +6,12 @@ import type {
   Checkout,
   Court,
   Membership,
+  Overview,
+  RevenueReport,
+  BookingReport,
+  CourtSummary,
+  PaymentStatistics,
+  RecentActivities,
   Page,
   Payment,
   PriceRule,
@@ -214,5 +220,60 @@ export function useChat() {
   return useMutation({
     mutationFn: (data: Schemas['ChatRequest']) =>
       api<ChatReply>('/chat', { method: 'POST', body: data }),
+  })
+}
+
+// ---- admin dashboard ----
+
+export function useOverview() {
+  return useQuery({
+    queryKey: ['dash-overview'],
+    queryFn: () => api<Overview>('/admin/dashboard/overview'),
+    refetchInterval: 60_000,
+  })
+}
+
+export interface DateRange {
+  date_from: string
+  date_to: string
+}
+
+export function useRevenue(range: DateRange) {
+  return useQuery({
+    queryKey: ['dash-revenue', range],
+    queryFn: () => api<RevenueReport>('/admin/dashboard/revenue', { query: { ...range } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useBookingReport(range: DateRange) {
+  return useQuery({
+    queryKey: ['dash-bookings', range],
+    queryFn: () => api<BookingReport>('/admin/dashboard/bookings', { query: { ...range } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useCourtSummary(range: DateRange) {
+  return useQuery({
+    queryKey: ['dash-courts', range],
+    queryFn: () => api<CourtSummary[]>('/admin/dashboard/courts', { query: { ...range } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function usePaymentStatistics(range: DateRange) {
+  return useQuery({
+    queryKey: ['dash-payments', range],
+    queryFn: () => api<PaymentStatistics>('/admin/dashboard/payment-statistics', { query: { ...range } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useRecentActivities() {
+  return useQuery({
+    queryKey: ['dash-recent'],
+    queryFn: () => api<RecentActivities>('/admin/dashboard/recent-activities', { query: { limit: 8 } }),
+    refetchInterval: 60_000,
   })
 }
