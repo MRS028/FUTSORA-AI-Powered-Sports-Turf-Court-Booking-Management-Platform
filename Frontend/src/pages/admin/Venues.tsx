@@ -33,7 +33,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 // ---------- venue create / edit ----------
 function VenueDialog({ venue, open, onClose }: { venue: Venue | null; open: boolean; onClose: () => void }) {
   const { createVenue, updateVenue } = useCatalogActions()
-  const [form, setForm] = useState({ name: '', area: '', address: '', open: '06:00', close: '23:00', slot: 60 })
+  const [form, setForm] = useState({ name: '', area: '', address: '', open: '06:00', close: '00:00', slot: 90 })
   const [seen, setSeen] = useState<string>('')
 
   // fill the form when the dialog opens for another venue
@@ -43,13 +43,18 @@ function VenueDialog({ venue, open, onClose }: { venue: Venue | null; open: bool
     if (open) {
       setForm(venue
         ? { name: venue.name, area: venue.area, address: venue.address, open: hhmm(venue.open_time), close: hhmm(venue.close_time), slot: venue.slot_minutes }
-        : { name: '', area: '', address: '', open: '06:00', close: '23:00', slot: 60 })
+        : { name: '', area: '', address: '', open: '06:00', close: '00:00', slot: 90 })
     }
   }
 
+  // closing earlier than opening means the next day, 00:00 = midnight
+  const minutes = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5))
+  const openMinutes = (minutes(form.close) - minutes(form.open) + 1440) % 1440 || 1440
+  const wholeSlots = openMinutes % 90 === 0
+
   const busy = createVenue.isPending || updateVenue.isPending
   function save() {
-    const body = { name: form.name.trim(), area: form.area.trim(), address: form.address.trim(), open_time: withSeconds(form.open), close_time: withSeconds(form.close), slot_minutes: Number(form.slot) }
+    const body = { name: form.name.trim(), area: form.area.trim(), address: form.address.trim(), open_time: withSeconds(form.open), close_time: withSeconds(form.close), slot_minutes: 90 }
     const options = { onSuccess: () => { toast.success('Venue saved'); onClose() }, onError: failMessage }
     if (venue) updateVenue.mutate({ id: venue.id, ...body }, options)
     else createVenue.mutate(body, options)
@@ -65,11 +70,12 @@ function VenueDialog({ venue, open, onClose }: { venue: Venue | null; open: bool
           <div className="sm:col-span-2"><Field label="Address"><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field></div>
           <Field label="Opens"><Input type="time" value={form.open} onChange={(e) => setForm({ ...form, open: e.target.value })} /></Field>
           <Field label="Closes"><Input type="time" value={form.close} onChange={(e) => setForm({ ...form, close: e.target.value })} /></Field>
-          <Field label="Slot length (minutes)"><Input type="number" min={15} step={15} value={form.slot} onChange={(e) => setForm({ ...form, slot: Number(e.target.value) })} /></Field>
+          <Field label="Slot length (minutes)"><Input value={90} disabled readOnly /></Field>
+          {!wholeSlots && <p className="text-xs text-destructive sm:col-span-2">Opening hours must be a whole number of 90 minute slots (for example 6 hours = 4 slots).</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={save} disabled={busy || !form.name.trim() || !form.area.trim() || !form.address.trim()}>
+          <Button onClick={save} disabled={busy || !wholeSlots || !form.name.trim() || !form.area.trim() || !form.address.trim()}>
             {busy && <Loader2 className="size-4 animate-spin" />} Save
           </Button>
         </DialogFooter>

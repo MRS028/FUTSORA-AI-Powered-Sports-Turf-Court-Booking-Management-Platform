@@ -1,3 +1,4 @@
+# ruff: noqa: F811  (the shop fixture is imported and then used as an argument)
 """Tool calling against the real test database. Only the LLM is fake."""
 
 import pytest

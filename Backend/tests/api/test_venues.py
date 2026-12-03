@@ -119,3 +119,22 @@ async def test_policy_percent_above_100_is_rejected(api, admin_headers):
     )
 
     assert response.status_code == 422
+
+
+async def test_slots_are_90_minutes_unless_told_otherwise(api, admin_headers):
+    body = {"name": "Slot Arena", "area": "Uttara", "address": "Road 1"}
+
+    good = await api.post(
+        "/api/v1/venues",
+        headers=admin_headers,
+        json={**body, "open_time": "06:00", "close_time": "00:00"},
+    )
+    uneven = await api.post(
+        "/api/v1/venues",
+        headers=admin_headers,
+        json={**body, "open_time": "06:00", "close_time": "23:00"},
+    )
+
+    assert good.status_code == 201
+    assert good.json()["slot_minutes"] == 90
+    assert uneven.status_code == 422  # 17 hours is not a whole number of 90 minute slots

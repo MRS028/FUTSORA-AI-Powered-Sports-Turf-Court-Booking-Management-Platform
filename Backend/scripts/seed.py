@@ -34,7 +34,7 @@ DEMO_VENUES: list[dict[str, Any]] = [
         "address": "Demo address, Sector 0, Uttara, Dhaka",
         "open_time": time(6),
         "close_time": time(0),
-        "slot_minutes": 60,
+        "slot_minutes": 90,
         "courts": [
             ("Futsal Turf A", SportType.FUTSAL, 12, "1500"),
             ("Futsal Turf B", SportType.FUTSAL, 12, "1500"),
@@ -46,8 +46,8 @@ DEMO_VENUES: list[dict[str, Any]] = [
         "area": "Mirpur",
         "address": "Demo address, Block Z, Mirpur, Dhaka",
         "open_time": time(8),
-        "close_time": time(22),
-        "slot_minutes": 60,
+        "close_time": time(23),
+        "slot_minutes": 90,
         "courts": [
             ("Badminton 1", SportType.BADMINTON, 4, "500"),
             ("Badminton 2", SportType.BADMINTON, 4, "500"),
