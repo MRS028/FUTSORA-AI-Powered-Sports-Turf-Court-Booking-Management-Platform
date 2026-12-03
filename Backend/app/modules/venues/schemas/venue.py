@@ -3,6 +3,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from app.core.config import get_settings
 from app.core.schemas import (
     LongText,
     Percent,
@@ -18,6 +19,13 @@ Facilities = Annotated[list[Facility], Field(max_length=20)]
 Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
 Terms = Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]
 Phone = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^([0-9+\- ]{6,20})?$")]
+
+
+def check_slot_minutes(value: int | None) -> int | None:
+    allowed = get_settings().allowed_slot_minutes
+    if value is not None and value not in allowed:
+        raise ValueError("every slot is " + " or ".join(str(item) for item in allowed) + " minutes")
+    return value
 
 
 def check_plain_time(value: time) -> time:
@@ -45,6 +53,7 @@ class VenueCreate(RequestModel):
     terms: Terms | None = None
 
     _check_times = field_validator("open_time", "close_time")(check_plain_time)
+    _check_slot = field_validator("slot_minutes")(check_slot_minutes)
 
 
 class VenueUpdate(UpdateModel):
@@ -62,6 +71,7 @@ class VenueUpdate(UpdateModel):
     terms: Terms | None = None
 
     _check_times = field_validator("open_time", "close_time")(check_plain_time)
+    _check_slot = field_validator("slot_minutes")(check_slot_minutes)
 
 
 class VenueResponse(BaseModel):

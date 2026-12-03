@@ -28,6 +28,8 @@ os.environ["SMTP_HOST"] = "smtp.test.invalid"
 os.environ["SMTP_USER"] = "test@example.com"
 os.environ["SMTP_PASS"] = "test-only-password"
 os.environ["EMAIL_FROM"] = "test@example.com"
+# most test venues use 60 minute slots; the real app allows only 90
+os.environ["ALLOWED_SLOT_MINUTES"] = "[60, 90]"
 os.environ["CLOUDINARY_CLOUD_NAME"] = "testcloud"
 os.environ["CLOUDINARY_API_KEY"] = "test-key"
 os.environ["CLOUDINARY_API_SECRET"] = "test-secret"

@@ -210,3 +210,18 @@ async def test_venue_info_can_be_set_shown_and_cleared(api, admin_headers):
     assert cleared.json()["facilities"] == []
     assert cleared.json()["description"] == "Turf with floodlights"  # not touched
     assert bad_phone.status_code == 422
+
+
+async def test_other_slot_lengths_are_refused(api, admin_headers):
+    body = {"name": "Odd Arena", "area": "Uttara", "address": "Road 1", "open_time": "06:00"}
+
+    created = await api.post(VENUES, headers=admin_headers, json={**body, "slot_minutes": 45})
+    venue = (
+        await api.post(VENUES, headers=admin_headers, json={**body, "close_time": "00:00"})
+    ).json()
+    changed = await api.patch(
+        f"{VENUES}/{venue['id']}", headers=admin_headers, json={"slot_minutes": 45}
+    )
+
+    assert created.status_code == 422
+    assert changed.status_code == 422

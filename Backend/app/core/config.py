@@ -81,6 +81,8 @@ class Settings(BaseSettings):
     rate_limit_chat: int = Field(20, ge=1)  # per user per minute
     # a player may hold at most this many unpaid bookings at once
     max_pending_bookings: int = Field(3, ge=1)
+    # every FUTSORA slot is 90 minutes; the API refuses other lengths (tests allow 60 as well)
+    allowed_slot_minutes: list[int] = Field([90])
 
     # MCP server: Host names allowed on /mcp when deployed (JSON list, empty = localhost only)
     mcp_allowed_hosts: list[str] = []
