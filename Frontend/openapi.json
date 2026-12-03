@@ -4066,6 +4066,110 @@
         }
       }
     },
+    "/api/v1/my-refunds": {
+      "get": {
+        "tags": [
+          "refunds"
+        ],
+        "summary": "My Refunds",
+        "operationId": "my_refunds_api_v1_my_refunds_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RefundStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MyRefundResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/my-refunds/summary": {
+      "get": {
+        "tags": [
+          "refunds"
+        ],
+        "summary": "My Refund Summary",
+        "operationId": "my_refund_summary_api_v1_my_refunds_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRefundSummary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/refunds/{refund_id}/sync": {
       "post": {
         "tags": [
@@ -6827,6 +6931,114 @@
         "title": "Money",
         "description": "Received, returned and the difference, in BDT."
       },
+      "MyRefundResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RefundStatus"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "refund_transaction_id": {
+            "type": "string",
+            "title": "Refund Transaction Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "payment_id": {
+            "type": "integer",
+            "title": "Payment Id"
+          },
+          "payment_amount": {
+            "type": "string",
+            "title": "Payment Amount"
+          },
+          "payment_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Method"
+          },
+          "booking_id": {
+            "type": "integer",
+            "title": "Booking Id"
+          },
+          "court": {
+            "type": "string",
+            "title": "Court"
+          },
+          "venue": {
+            "type": "string",
+            "title": "Venue"
+          },
+          "start_at": {
+            "type": "string",
+            "title": "Start At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "amount",
+          "status",
+          "reason",
+          "refund_transaction_id",
+          "created_at",
+          "updated_at",
+          "payment_id",
+          "payment_amount",
+          "payment_method",
+          "booking_id",
+          "court",
+          "venue",
+          "start_at"
+        ],
+        "title": "MyRefundResponse",
+        "description": "One refund as its owner sees it, with the booking it belongs to."
+      },
+      "MyRefundSummary": {
+        "properties": {
+          "refunded": {
+            "type": "string",
+            "title": "Refunded"
+          },
+          "in_progress": {
+            "type": "string",
+            "title": "In Progress"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "refunded",
+          "in_progress",
+          "failed"
+        ],
+        "title": "MyRefundSummary"
+      },
       "NotificationResponse": {
         "properties": {
           "id": {
@@ -7232,6 +7444,37 @@
           "size"
         ],
         "title": "Page[MembershipResponse]"
+      },
+      "Page_MyRefundResponse_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MyRefundResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "title": "Page[MyRefundResponse]"
       },
       "Page_NotificationResponse_": {
         "properties": {

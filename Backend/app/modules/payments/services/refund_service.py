@@ -23,7 +23,12 @@ from app.modules.payments.models import (
     RefundStatus,
 )
 from app.modules.payments.repositories.refund_repository import OPEN_OR_DONE, RefundRepository
-from app.modules.payments.schemas.refund import RefundQuote, RefundRequest, RefundUpdate
+from app.modules.payments.schemas.refund import (
+    MyRefundSummary,
+    RefundQuote,
+    RefundRequest,
+    RefundUpdate,
+)
 from app.modules.payments.services.payment_rules import can_change
 from app.modules.payments.services.payment_service import new_transaction_id
 from app.modules.payments.services.refund_rules import excess_payment, policy_refund
@@ -186,6 +191,15 @@ class RefundService:
         self, payment_id: int, params: PageParams
     ) -> tuple[list[Refund], int]:
         return await self.refunds.list_for_payment(payment_id, params.offset, params.size)
+
+    async def list_for_user(
+        self, user: User, params: PageParams, status: RefundStatus | None
+    ) -> tuple[list[dict], int]:
+        return await self.refunds.list_for_user(user.id, params.offset, params.size, status)
+
+    async def summary_for_user(self, user: User) -> MyRefundSummary:
+        refunded, in_progress, failed = await self.refunds.summary_for_user(user.id)
+        return MyRefundSummary(refunded=refunded, in_progress=in_progress, failed=failed)
 
     async def list_refunds(
         self, params: PageParams, status: RefundStatus | None

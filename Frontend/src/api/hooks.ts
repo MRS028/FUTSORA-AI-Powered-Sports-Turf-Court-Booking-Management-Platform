@@ -3,6 +3,8 @@ import { api } from './client'
 import type {
   Booking,
   Invoice,
+  MyRefund,
+  MyRefundSummary,
   ContactMessage,
   AppNotification,
   BookingStatus,
@@ -647,4 +649,18 @@ export function useSetMessageStatus() {
       api<ContactMessage>(`/admin/messages/${id}`, { method: 'PATCH', body: { status } }),
     onSuccess: () => client.invalidateQueries({ queryKey: ['admin-messages'] }),
   })
+}
+
+// ---- the signed in user's own refunds ----
+
+export function useMyRefunds(params: { status?: string; page?: number; size?: number }) {
+  return useQuery({
+    queryKey: ['my-refunds', params],
+    queryFn: () => api<Page<MyRefund>>('/my-refunds', { query: params }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useMyRefundSummary() {
+  return useQuery({ queryKey: ['my-refunds', 'summary'], queryFn: () => api<MyRefundSummary>('/my-refunds/summary') })
 }

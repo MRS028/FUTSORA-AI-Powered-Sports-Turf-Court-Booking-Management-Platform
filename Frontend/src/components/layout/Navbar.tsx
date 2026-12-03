@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
-import { LayoutDashboard, LogOut, Menu, Ticket, UserRound } from 'lucide-react'
+import { LayoutDashboard, LogOut, Menu, Receipt, Ticket, UserRound } from 'lucide-react'
 import { Logo } from '@/components/brand/Logo'
 import { ThemeToggle } from './ThemeToggle'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
@@ -114,6 +114,9 @@ export function Navbar() {
                 <DropdownMenuItem render={<Link to="/bookings" />}>
                   <Ticket className="size-4" /> My bookings
                 </DropdownMenuItem>
+                <DropdownMenuItem render={<Link to="/refunds" />}>
+                  <Receipt className="size-4" /> My refunds
+                </DropdownMenuItem>
                 <DropdownMenuItem render={<Link to="/profile" />}>
                   <UserRound className="size-4" /> Profile
                 </DropdownMenuItem>
@@ -148,7 +151,7 @@ export function Navbar() {
             <SheetTitle>Menu</SheetTitle>
           </SheetHeader>
           <div className="flex flex-col gap-1 px-4">
-            {[...links, ...(token ? [{ to: '/bookings', label: 'My bookings' }] : []), ...infoLinks, { to: '/about', label: 'About' }, { to: '/contact', label: 'Contact' }].map((item) => (
+            {[...links, ...(token ? [{ to: '/bookings', label: 'My bookings' }, { to: '/refunds', label: 'My refunds' }] : []), ...infoLinks, { to: '/about', label: 'About' }, { to: '/contact', label: 'Contact' }].map((item) => (
               <NavLink key={item.to} to={item.to} className={linkClass} onClick={() => setOpen(false)}>
                 {item.label}
               </NavLink>

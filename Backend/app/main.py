@@ -94,6 +94,7 @@ def create_app() -> FastAPI:
         payment_controller.booking_router,
         sslcommerz_controller.router,
         refund_controller.payment_router,
+        refund_controller.my_router,
         refund_controller.refund_router,
         refund_controller.admin_router,
         dashboard_controller.router,

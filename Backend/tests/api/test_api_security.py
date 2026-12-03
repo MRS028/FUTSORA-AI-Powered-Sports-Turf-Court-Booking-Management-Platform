@@ -70,6 +70,8 @@ PLAYER_ROUTES = {
     "POST payments/{payment_id}/sync",
     "GET bookings/{booking_id}/payments",
     "GET payments/{payment_id}/refunds",
+    "GET my-refunds",
+    "GET my-refunds/summary",
     "POST chat",
     "POST contact",
 }

@@ -50,3 +50,28 @@ class RefundResponse(BaseModel):
     requested_by: int
     created_at: VenueDateTime
     updated_at: VenueDateTime
+
+
+class MyRefundResponse(BaseModel):
+    """One refund as its owner sees it, with the booking it belongs to."""
+
+    id: int
+    amount: Decimal
+    status: RefundStatus
+    reason: str
+    refund_transaction_id: str
+    created_at: VenueDateTime
+    updated_at: VenueDateTime
+    payment_id: int
+    payment_amount: Decimal
+    payment_method: str | None
+    booking_id: int
+    court: str
+    venue: str
+    start_at: VenueDateTime
+
+
+class MyRefundSummary(BaseModel):
+    refunded: Decimal  # money that is back with the customer
+    in_progress: Decimal  # requested or sent to the bank, not confirmed yet
+    failed: int  # refunds that did not go through; the venue contacts the customer

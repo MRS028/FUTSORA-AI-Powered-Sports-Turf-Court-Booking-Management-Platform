@@ -976,6 +976,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/my-refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Refunds */
+        get: operations["my_refunds_api_v1_my_refunds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-refunds/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Refund Summary */
+        get: operations["my_refund_summary_api_v1_my_refunds_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/refunds/{refund_id}/sync": {
         parameters: {
             query?: never;
@@ -1853,6 +1887,48 @@ export interface components {
             /** Net */
             net: string;
         };
+        /**
+         * MyRefundResponse
+         * @description One refund as its owner sees it, with the booking it belongs to.
+         */
+        MyRefundResponse: {
+            /** Id */
+            id: number;
+            /** Amount */
+            amount: string;
+            status: components["schemas"]["RefundStatus"];
+            /** Reason */
+            reason: string;
+            /** Refund Transaction Id */
+            refund_transaction_id: string;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+            /** Payment Id */
+            payment_id: number;
+            /** Payment Amount */
+            payment_amount: string;
+            /** Payment Method */
+            payment_method: string | null;
+            /** Booking Id */
+            booking_id: number;
+            /** Court */
+            court: string;
+            /** Venue */
+            venue: string;
+            /** Start At */
+            start_at: string;
+        };
+        /** MyRefundSummary */
+        MyRefundSummary: {
+            /** Refunded */
+            refunded: string;
+            /** In Progress */
+            in_progress: string;
+            /** Failed */
+            failed: number;
+        };
         /** NotificationResponse */
         NotificationResponse: {
             /** Id */
@@ -1998,6 +2074,17 @@ export interface components {
         Page_MembershipResponse_: {
             /** Items */
             items: components["schemas"]["MembershipResponse"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Size */
+            size: number;
+        };
+        /** Page[MyRefundResponse] */
+        Page_MyRefundResponse_: {
+            /** Items */
+            items: components["schemas"]["MyRefundResponse"][];
             /** Total */
             total: number;
             /** Page */
@@ -5022,6 +5109,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_refunds_api_v1_my_refunds_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["RefundStatus"] | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MyRefundResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_refund_summary_api_v1_my_refunds_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyRefundSummary"];
                 };
             };
         };

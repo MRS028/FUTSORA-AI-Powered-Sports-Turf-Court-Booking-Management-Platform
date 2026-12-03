@@ -60,6 +60,7 @@ export function MyBookingsPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
       <PageHeader title="My bookings" text="Your upcoming and past games.">
+        <Button variant="outline" render={<Link to="/refunds" />}>My refunds</Button>
         <Button render={<Link to="/courts" />}>Book a court</Button>
       </PageHeader>
 

@@ -423,3 +423,64 @@ async def test_the_setting_turns_it_off(shop):
     await shop.cancel("player")
 
     assert await refunds_of(shop, payment_id) == []
+
+
+# ---- "My refunds" for the customer ----
+
+MY = "/api/v1/my-refunds"
+
+
+async def test_player_sees_own_refunds_with_booking_details(shop, sslcommerz):
+    payment_id = await shop.pay_online()  # 300 BDT advance
+    await shop.cancel("player")
+    await shop.refund(payment_id)  # 240 BDT by policy, processing
+
+    mine = await shop.api.get(MY, headers=shop.headers["player"])
+
+    assert mine.status_code == 200
+    item = mine.json()["items"][0]
+    assert mine.json()["total"] == 1
+    assert item["amount"] == "240.00" and item["status"] == "processing"
+    assert item["payment_amount"] == "300.00"
+    assert item["booking_id"] == shop.booking_id
+    assert item["court"] == "Court A" and item["venue"] == "Demo Arena"
+
+
+async def test_nobody_sees_the_refunds_of_someone_else(shop):
+    payment_id = await shop.pay_online()
+    await shop.cancel("player")
+    await shop.refund(payment_id)
+
+    other = await shop.api.get(MY, headers=shop.headers["other"])
+    other_summary = await shop.api.get(f"{MY}/summary", headers=shop.headers["other"])
+
+    assert other.json()["total"] == 0
+    assert other_summary.json() == {"refunded": "0", "in_progress": "0", "failed": 0}
+    assert (await shop.api.get(MY)).status_code == 401
+
+
+async def test_summary_separates_done_in_progress_and_failed(shop, sslcommerz):
+    payment_id = await shop.pay_online()
+    await shop.cancel("player")
+    refund = await shop.refund(payment_id, amount="100")  # processing
+    sslcommerz.refund_state = "refunded"
+    await shop.sync_refund(refund.json()["id"])  # now refunded
+    await shop.refund(payment_id, amount="50")  # a second one, processing
+
+    summary = (await shop.api.get(f"{MY}/summary", headers=shop.headers["player"])).json()
+
+    assert Decimal(summary["refunded"]) == Decimal("100")
+    assert Decimal(summary["in_progress"]) == Decimal("50")
+    assert summary["failed"] == 0
+
+
+async def test_status_filter_works(shop):
+    payment_id = await shop.pay_online()
+    await shop.cancel("player")
+    await shop.refund(payment_id)
+
+    done = await shop.api.get(MY, headers=shop.headers["player"], params={"status": "refunded"})
+    open_ = await shop.api.get(MY, headers=shop.headers["player"], params={"status": "processing"})
+
+    assert done.json()["total"] == 0
+    assert open_.json()["total"] == 1

@@ -1,4 +1,6 @@
-from fastapi import APIRouter, status
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
 
 from app.core.dependencies import ADMIN_ONLY, AdminUser, CurrentUser
 from app.core.pagination import Page, Pagination
@@ -12,6 +14,8 @@ from app.modules.payments.dependencies import (
 from app.modules.payments.models import Payment, Refund, RefundStatus
 from app.modules.payments.schemas.payment import PaymentResponse
 from app.modules.payments.schemas.refund import (
+    MyRefundResponse,
+    MyRefundSummary,
     RefundQuote,
     RefundRequest,
     RefundResponse,
@@ -22,7 +26,25 @@ from app.modules.payments.schemas.refund import (
 # refunds of one payment
 payment_router = APIRouter(prefix="/payments", tags=["refunds"])
 refund_router = APIRouter(prefix="/refunds", tags=["refunds"], dependencies=ADMIN_ONLY)
+# the refunds of the signed in user
+my_router = APIRouter(prefix="/my-refunds", tags=["refunds"])
 admin_router = APIRouter(prefix="/admin", tags=["admin: payments"], dependencies=ADMIN_ONLY)
+
+
+@my_router.get("", response_model=Page[MyRefundResponse])
+async def my_refunds(
+    user: CurrentUser,
+    service: RefundServiceDep,
+    params: Pagination,
+    refund_status: Annotated[RefundStatus | None, Query(alias="status")] = None,
+) -> Page[MyRefundResponse]:
+    items, total = await service.list_for_user(user, params, refund_status)
+    return Page[MyRefundResponse].create(items, total, params)
+
+
+@my_router.get("/summary", response_model=MyRefundSummary)
+async def my_refund_summary(user: CurrentUser, service: RefundServiceDep) -> MyRefundSummary:
+    return await service.summary_for_user(user)
 
 
 @payment_router.get(
