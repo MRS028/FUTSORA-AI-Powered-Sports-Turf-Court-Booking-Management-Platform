@@ -1,0 +1,36 @@
+import { Link } from 'react-router'
+import { Logo } from '@/components/brand/Logo'
+
+export function Footer() {
+  return (
+    <footer className="mt-24 border-t">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-4">
+        <div className="md:col-span-2">
+          <Logo />
+          <p className="mt-4 max-w-sm text-sm text-muted-foreground">
+            Book futsal, cricket and badminton courts in minutes. Live availability, fair prices and
+            secure online payment.
+          </p>
+        </div>
+        <div>
+          <h4 className="mb-3 text-sm font-semibold">Explore</h4>
+          <ul className="space-y-2 text-sm text-muted-foreground">
+            <li><Link className="hover:text-foreground" to="/venues">Venues</Link></li>
+            <li><Link className="hover:text-foreground" to="/courts">Courts</Link></li>
+            <li><Link className="hover:text-foreground" to="/bookings">My bookings</Link></li>
+          </ul>
+        </div>
+        <div>
+          <h4 className="mb-3 text-sm font-semibold">Account</h4>
+          <ul className="space-y-2 text-sm text-muted-foreground">
+            <li><Link className="hover:text-foreground" to="/login">Sign in</Link></li>
+            <li><Link className="hover:text-foreground" to="/register">Create account</Link></li>
+          </ul>
+        </div>
+      </div>
+      <div className="border-t py-5 text-center text-xs text-muted-foreground">
+        FUTSORA is a university project. Venue data and policies shown are demo data.
+      </div>
+    </footer>
+  )
+}
