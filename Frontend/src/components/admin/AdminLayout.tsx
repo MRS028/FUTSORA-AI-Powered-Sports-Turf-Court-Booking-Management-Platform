@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
 import {
-  BarChart3, Building2, CalendarDays, ClipboardList, CreditCard, Receipt, Settings, Tag, Users,
+  BarChart3, Building2, CalendarDays, ClipboardList, CreditCard, Mail, Receipt, Settings, Tag, Users,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useMe } from '@/api/hooks'
@@ -14,6 +14,7 @@ const ITEMS: Item[] = [
   { to: '/admin/bookings', label: 'Bookings', icon: CalendarDays, roles: ['admin', 'staff'] },
   { to: '/admin/daily', label: 'Daily report', icon: ClipboardList, roles: ['admin', 'staff'] },
   { to: '/admin/payments', label: 'Payments', icon: CreditCard, roles: ['admin'] },
+  { to: '/admin/messages', label: 'Messages', icon: Mail, roles: ['admin'] },
   { to: '/admin/refunds', label: 'Refunds', icon: Receipt, roles: ['admin'] },
   { to: '/admin/venues', label: 'Venues & courts', icon: Building2, roles: ['admin'] },
   { to: '/admin/offers', label: 'Offers & prices', icon: Tag, roles: ['admin'] },

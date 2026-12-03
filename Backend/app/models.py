@@ -5,6 +5,7 @@ from app.core.rate_limit import RateLimitHit
 from app.modules.app_settings import models as app_settings
 from app.modules.bookings import models as bookings
 from app.modules.chat import models as chat
+from app.modules.contact import models as contact
 from app.modules.courts import models as courts
 from app.modules.knowledge import models as knowledge
 from app.modules.memberships import models as memberships
@@ -20,6 +21,7 @@ __all__ = [
     "app_settings",
     "bookings",
     "chat",
+    "contact",
     "courts",
     "knowledge",
     "memberships",

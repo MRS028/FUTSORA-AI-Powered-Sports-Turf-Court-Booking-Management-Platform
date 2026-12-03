@@ -3,6 +3,7 @@ import { api } from './client'
 import type {
   Booking,
   Invoice,
+  ContactMessage,
   AppNotification,
   BookingStatus,
   DailyReport,
@@ -619,5 +620,31 @@ export function useReadAllNotifications() {
   return useMutation({
     mutationFn: () => api<void>('/notifications/read-all', { method: 'POST' }),
     onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }),
+  })
+}
+
+// ---- contact form and the admin inbox ----
+
+export function useSendContact() {
+  return useMutation({
+    mutationFn: (data: { name: string; email: string; subject: string; message: string }) =>
+      api<{ message: string }>('/contact', { method: 'POST', body: data }),
+  })
+}
+
+export function useAdminMessages(params: { status?: string; page?: number; size?: number }) {
+  return useQuery({
+    queryKey: ['admin-messages', params],
+    queryFn: () => api<Page<ContactMessage>>('/admin/messages', { query: params }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useSetMessageStatus() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, status }: { id: number; status: 'new' | 'handled' }) =>
+      api<ContactMessage>(`/admin/messages/${id}`, { method: 'PATCH', body: { status } }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['admin-messages'] }),
   })
 }

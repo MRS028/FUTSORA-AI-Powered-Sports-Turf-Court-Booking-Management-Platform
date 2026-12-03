@@ -49,6 +49,7 @@ export const router = createBrowserRouter([
               { path: 'bookings', lazy: async () => ({ Component: (await import('@/pages/admin/Bookings')).AdminBookingsPage }) },
               { path: 'daily', lazy: async () => ({ Component: (await import('@/pages/admin/DailyReport')).DailyReportPage }) },
               { path: 'payments', lazy: async () => ({ Component: (await import('@/pages/admin/Payments')).AdminPaymentsPage }) },
+              { path: 'messages', lazy: async () => ({ Component: (await import('@/pages/admin/Messages')).AdminMessagesPage }) },
               { path: 'refunds', lazy: async () => ({ Component: (await import('@/pages/admin/Refunds')).AdminRefundsPage }) },
               { path: 'offers', lazy: async () => ({ Component: (await import('@/pages/admin/Offers')).AdminOffersPage }) },
               { path: 'settings', lazy: async () => ({ Component: (await import('@/pages/admin/Settings')).AdminSettingsPage }) },

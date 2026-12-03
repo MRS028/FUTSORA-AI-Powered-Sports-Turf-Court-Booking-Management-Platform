@@ -71,6 +71,7 @@ PLAYER_ROUTES = {
     "GET bookings/{booking_id}/payments",
     "GET payments/{payment_id}/refunds",
     "POST chat",
+    "POST contact",
 }
 # staff add these. Everything else is admin only.
 STAFF_ROUTES = PLAYER_ROUTES | {
@@ -82,7 +83,7 @@ STAFF_ROUTES = PLAYER_ROUTES | {
 
 
 # open to guests, but they behave differently for a logged in user (tested in test_chat.py)
-OPTIONAL_LOGIN_ROUTES = {"POST chat"}
+OPTIONAL_LOGIN_ROUTES = {"POST chat", "POST contact"}
 
 
 def routes_of(app) -> tuple[set[str], set[str]]:
