@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { toast } from 'sonner'
 import { AnimatePresence, motion } from 'framer-motion'
 import Markdown from 'react-markdown'
-import { Bot, Loader2, MessageCircle, SendHorizontal, Sparkles, X } from 'lucide-react'
+import { CalendarCheck, Loader2, LogIn, MessageCircle, SendHorizontal, Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/api/client'
-import { useChat } from '@/api/hooks'
+import { useChat, useCreateBooking, useInitPayment } from '@/api/hooks'
+import type { ChatReply } from '@/api/types'
+import { money } from '@/lib/format'
 import { useAuth } from '@/stores/auth'
 import { cn } from '@/lib/utils'
 
@@ -13,6 +16,9 @@ interface Message {
   role: 'user' | 'assistant'
   content: string
   tools?: string[]
+  loginRequired?: boolean
+  proposal?: ChatReply['booking_proposal']
+  done?: boolean // the proposal was confirmed or dismissed
 }
 
 const SUGGESTIONS = [
@@ -27,6 +33,7 @@ const TOOL_LABEL: Record<string, string> = {
   free_slots: 'Checked free slots',
   price_quote: 'Calculated a price',
   booking_status: 'Checked your bookings',
+  propose_booking: 'Prepared a booking',
   search_knowledge: 'Searched venue rules',
   daily_revenue: 'Read the daily report',
 }
@@ -39,16 +46,43 @@ export function ChatWidget() {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const chat = useChat()
+  const navigate = useNavigate()
+  const createBooking = useCreateBooking()
+  const initPayment = useInitPayment()
+  const hadToken = useRef(false)
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, chat.isPending, open])
 
-  // a different user must not see the previous conversation
+  // after a sign out the next person must not see the conversation (signing in keeps it)
   useEffect(() => {
-    if (!token) setMessages([])
+    if (!token && hadToken.current) setMessages([])
+    hadToken.current = !!token
   }, [token])
+
+  // The button is the user's confirmation. The server checks the slot and the price again.
+  async function confirm(index: number, proposal: NonNullable<ChatReply['booking_proposal']>) {
+    try {
+      const booking = await createBooking.mutateAsync({
+        court_id: proposal.court_id,
+        start_at: `${proposal.start_at}:00+06:00`,
+        end_at: `${proposal.end_at}:00+06:00`,
+      })
+      setMessages((current) => current.map((m, i) => (i === index ? { ...m, done: true } : m)))
+      try {
+        const checkout = await initPayment.mutateAsync({ booking_id: booking.id, payment_type: 'advance' })
+        window.location.href = checkout.checkout_url
+      } catch {
+        toast.error('Booking saved, but the payment could not start. Pay from My bookings.')
+        setOpen(false)
+        navigate(`/bookings/${booking.id}`)
+      }
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : 'Could not create the booking')
+    }
+  }
 
   function send(text: string) {
     const message = text.trim()
@@ -60,7 +94,10 @@ export function ChatWidget() {
       { message, history },
       {
         onSuccess: (reply) =>
-          setMessages((current) => [...current, { role: 'assistant', content: reply.answer, tools: reply.tools_used }]),
+          setMessages((current) => [
+            ...current,
+            { role: 'assistant', content: reply.answer, tools: reply.tools_used, loginRequired: reply.login_required, proposal: reply.booking_proposal },
+          ]),
         onError: (error) => {
           const text =
             error instanceof ApiError && error.status === 429
@@ -100,19 +137,12 @@ export function ChatWidget() {
               </Button>
             </div>
 
-            {!token ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-                <Bot className="size-10 text-muted-foreground" strokeWidth={1.4} />
-                <p className="font-medium">Sign in to chat</p>
-                <p className="text-sm text-muted-foreground">Ask about free slots, prices, refunds and venue rules.</p>
-                <Button render={<Link to="/login" onClick={() => setOpen(false)} />}>Sign in</Button>
-              </div>
-            ) : (
+            {(
               <>
                 <div className="flex-1 space-y-3 overflow-y-auto p-4">
                   {messages.length === 0 && (
                     <div className="space-y-2">
-                      <p className="text-sm text-muted-foreground">Hi! Ask me anything, for example:</p>
+                      <p className="text-sm text-muted-foreground">Hi! Ask about courts, prices and rules. To book, I will ask you to sign in and confirm.</p>
                       {SUGGESTIONS.map((item) => (
                         <button
                           key={item}
@@ -138,6 +168,28 @@ export function ChatWidget() {
                           </div>
                         ) : (
                           message.content
+                        )}
+                        {message.loginRequired && !token && (
+                          <Button size="sm" className="mt-3" render={<Link to="/login" onClick={() => setOpen(false)} />}>
+                            <LogIn className="size-4" /> Sign in to book
+                          </Button>
+                        )}
+                        {message.proposal && (
+                          <div className="mt-3 rounded-xl border bg-background/70 p-3">
+                            <p className="flex items-center gap-1.5 text-xs font-medium text-primary"><CalendarCheck className="size-3.5" /> Booking to confirm</p>
+                            <p className="mt-1 font-semibold">{message.proposal.court}, {message.proposal.venue}</p>
+                            <p className="text-xs text-muted-foreground">{message.proposal.start_at.replace('T', ' ')} - {message.proposal.end_at.slice(11)}</p>
+                            <p className="mt-1 text-xs">Total {money(message.proposal.total_bdt)} · Advance {money(message.proposal.advance_to_pay_bdt)}</p>
+                            <Button
+                              size="sm"
+                              className="mt-2 w-full"
+                              disabled={message.done || createBooking.isPending || initPayment.isPending}
+                              onClick={() => confirm(index, message.proposal!)}
+                            >
+                              {createBooking.isPending && <Loader2 className="size-3.5 animate-spin" />}
+                              {message.done ? 'Confirmed' : 'Confirm and pay advance'}
+                            </Button>
+                          </div>
                         )}
                         {message.tools && message.tools.length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-1.5 border-t border-foreground/10 pt-2">

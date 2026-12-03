@@ -1024,6 +1024,29 @@ export interface components {
              */
             user_id?: number | null;
         };
+        /**
+         * BookingProposal
+         * @description A booking the assistant prepared. Nothing is booked until the user presses Confirm.
+         *
+         *     The values are only for showing. The confirm button calls POST /bookings, which checks the
+         *     slot and calculates the price again on the server.
+         */
+        BookingProposal: {
+            /** Court Id */
+            court_id: number;
+            /** Court */
+            court: string;
+            /** Venue */
+            venue: string;
+            /** Start At */
+            start_at: string;
+            /** End At */
+            end_at: string;
+            /** Total Bdt */
+            total_bdt: string;
+            /** Advance To Pay Bdt */
+            advance_to_pay_bdt: string;
+        };
         /** BookingReport */
         BookingReport: {
             /**
@@ -1098,6 +1121,12 @@ export interface components {
             answer: string;
             /** Tools Used */
             tools_used?: string[];
+            /**
+             * Login Required
+             * @default false
+             */
+            login_required: boolean;
+            booking_proposal?: components["schemas"]["BookingProposal"] | null;
         };
         /** CheckoutResponse */
         CheckoutResponse: {

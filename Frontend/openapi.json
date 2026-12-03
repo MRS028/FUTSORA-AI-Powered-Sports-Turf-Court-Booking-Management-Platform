@@ -4368,6 +4368,50 @@
         ],
         "title": "BookingCreate"
       },
+      "BookingProposal": {
+        "properties": {
+          "court_id": {
+            "type": "integer",
+            "title": "Court Id"
+          },
+          "court": {
+            "type": "string",
+            "title": "Court"
+          },
+          "venue": {
+            "type": "string",
+            "title": "Venue"
+          },
+          "start_at": {
+            "type": "string",
+            "title": "Start At"
+          },
+          "end_at": {
+            "type": "string",
+            "title": "End At"
+          },
+          "total_bdt": {
+            "type": "string",
+            "title": "Total Bdt"
+          },
+          "advance_to_pay_bdt": {
+            "type": "string",
+            "title": "Advance To Pay Bdt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "court_id",
+          "court",
+          "venue",
+          "start_at",
+          "end_at",
+          "total_bdt",
+          "advance_to_pay_bdt"
+        ],
+        "title": "BookingProposal",
+        "description": "A booking the assistant prepared. Nothing is booked until the user presses Confirm.\n\nThe values are only for showing. The confirm button calls POST /bookings, which checks the\nslot and calculates the price again on the server."
+      },
       "BookingReport": {
         "properties": {
           "date_from": {
@@ -4557,6 +4601,21 @@
             },
             "type": "array",
             "title": "Tools Used"
+          },
+          "login_required": {
+            "type": "boolean",
+            "title": "Login Required",
+            "default": false
+          },
+          "booking_proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BookingProposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
