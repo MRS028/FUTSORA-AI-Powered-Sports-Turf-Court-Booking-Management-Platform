@@ -1,46 +1,29 @@
 import { createBrowserRouter } from 'react-router'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { LandingPage } from '@/pages/Landing'
-import { VenuesPage } from '@/pages/Venues'
-import { VenueDetailPage } from '@/pages/VenueDetail'
-import { CourtsPage } from '@/pages/Courts'
-import { CourtDetailPage } from '@/pages/CourtDetail'
-import { LoginPage, RegisterPage } from '@/pages/Auth'
 import { NotFoundPage } from '@/pages/NotFound'
 import { RequireAuth } from '@/components/layout/RequireAuth'
-import { MyBookingsPage } from '@/pages/MyBookings'
-import { BookingDetailPage } from '@/pages/BookingDetail'
-import { PaymentResultPage } from '@/pages/PaymentResult'
-import { ProfilePage } from '@/pages/Profile'
 import { AdminLayout } from '@/components/admin/AdminLayout'
-import { VerifyEmailPage } from '@/pages/VerifyEmail'
-import { OverviewPage } from '@/pages/admin/Overview'
-import { AdminBookingsPage } from '@/pages/admin/Bookings'
-import { DailyReportPage } from '@/pages/admin/DailyReport'
-import { AdminPaymentsPage } from '@/pages/admin/Payments'
-import { AdminRefundsPage } from '@/pages/admin/Refunds'
-import { AdminVenuesPage } from '@/pages/admin/Venues'
-import { AdminUsersPage } from '@/pages/admin/Users'
 
 export const router = createBrowserRouter([
   {
     element: <AppLayout />,
     children: [
       { path: '/', element: <LandingPage /> },
-      { path: '/venues', element: <VenuesPage /> },
-      { path: '/venues/:id', element: <VenueDetailPage /> },
-      { path: '/courts', element: <CourtsPage /> },
-      { path: '/courts/:id', element: <CourtDetailPage /> },
-      { path: '/login', element: <LoginPage /> },
-      { path: '/register', element: <RegisterPage /> },
-      { path: '/verify-email', element: <VerifyEmailPage /> },
+      { path: '/venues', lazy: async () => ({ Component: (await import('@/pages/Venues')).VenuesPage }) },
+      { path: '/venues/:id', lazy: async () => ({ Component: (await import('@/pages/VenueDetail')).VenueDetailPage }) },
+      { path: '/courts', lazy: async () => ({ Component: (await import('@/pages/Courts')).CourtsPage }) },
+      { path: '/courts/:id', lazy: async () => ({ Component: (await import('@/pages/CourtDetail')).CourtDetailPage }) },
+      { path: '/login', lazy: async () => ({ Component: (await import('@/pages/Auth')).LoginPage }) },
+      { path: '/register', lazy: async () => ({ Component: (await import('@/pages/Auth')).RegisterPage }) },
+      { path: '/verify-email', lazy: async () => ({ Component: (await import('@/pages/VerifyEmail')).VerifyEmailPage }) },
       {
         element: <RequireAuth />,
         children: [
-          { path: '/bookings', element: <MyBookingsPage /> },
-          { path: '/bookings/:id', element: <BookingDetailPage /> },
-          { path: '/payment/result', element: <PaymentResultPage /> },
-          { path: '/profile', element: <ProfilePage /> },
+          { path: '/bookings', lazy: async () => ({ Component: (await import('@/pages/MyBookings')).MyBookingsPage }) },
+          { path: '/bookings/:id', lazy: async () => ({ Component: (await import('@/pages/BookingDetail')).BookingDetailPage }) },
+          { path: '/payment/result', lazy: async () => ({ Component: (await import('@/pages/PaymentResult')).PaymentResultPage }) },
+          { path: '/profile', lazy: async () => ({ Component: (await import('@/pages/Profile')).ProfilePage }) },
         ],
       },
       {
@@ -50,13 +33,13 @@ export const router = createBrowserRouter([
             path: '/admin',
             element: <AdminLayout />,
             children: [
-              { index: true, element: <OverviewPage /> },
-              { path: 'bookings', element: <AdminBookingsPage /> },
-              { path: 'daily', element: <DailyReportPage /> },
-              { path: 'payments', element: <AdminPaymentsPage /> },
-              { path: 'refunds', element: <AdminRefundsPage /> },
-              { path: 'venues', element: <AdminVenuesPage /> },
-              { path: 'users', element: <AdminUsersPage /> },
+              { index: true, lazy: async () => ({ Component: (await import('@/pages/admin/Overview')).OverviewPage }) },
+              { path: 'bookings', lazy: async () => ({ Component: (await import('@/pages/admin/Bookings')).AdminBookingsPage }) },
+              { path: 'daily', lazy: async () => ({ Component: (await import('@/pages/admin/DailyReport')).DailyReportPage }) },
+              { path: 'payments', lazy: async () => ({ Component: (await import('@/pages/admin/Payments')).AdminPaymentsPage }) },
+              { path: 'refunds', lazy: async () => ({ Component: (await import('@/pages/admin/Refunds')).AdminRefundsPage }) },
+              { path: 'venues', lazy: async () => ({ Component: (await import('@/pages/admin/Venues')).AdminVenuesPage }) },
+              { path: 'users', lazy: async () => ({ Component: (await import('@/pages/admin/Users')).AdminUsersPage }) },
             ],
           },
         ],
