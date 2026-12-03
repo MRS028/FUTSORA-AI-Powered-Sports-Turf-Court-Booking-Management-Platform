@@ -478,3 +478,13 @@ export function useMembershipActions() {
     }),
   }
 }
+
+export function useUploadImage() {
+  return useMutation({
+    mutationFn: (file: File) => {
+      const body = new FormData()
+      body.append('file', file)
+      return api<{ url: string }>('/uploads/images', { method: 'POST', body })
+    },
+  })
+}

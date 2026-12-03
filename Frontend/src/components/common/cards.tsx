@@ -17,8 +17,10 @@ export function sportStyle(sport: string) {
   return SPORT_STYLE[sport] ?? SPORT_STYLE.football
 }
 
-export function SportCover({ sport, className = 'h-36' }: { sport: string; className?: string }) {
+export function SportCover({ sport, image, className = 'h-36' }: { sport: string; image?: string | null; className?: string }) {
   const { icon: Icon, cover } = sportStyle(sport)
+  // a real photo (from Cloudinary) wins over the drawn cover
+  if (image) return <img src={image} alt="" loading="lazy" className={`w-full object-cover ${className}`} />
   return (
     <div className={`relative overflow-hidden bg-gradient-to-br ${cover} ${className}`}>
       <div className="bg-grid absolute inset-0 opacity-60" />
@@ -33,7 +35,7 @@ export function CourtCard({ court, venueName }: { court: Court; venueName?: stri
       to={`/courts/${court.id}`}
       className="group overflow-hidden rounded-2xl border bg-card transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5"
     >
-      <SportCover sport={court.sport_type} />
+      <SportCover sport={court.sport_type} image={court.image_url} />
       <div className="space-y-3 p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -64,8 +66,9 @@ export function VenueCard({ venue }: { venue: Venue }) {
   return (
     <Link
       to={`/venues/${venue.id}`}
-      className="group rounded-2xl border bg-card p-5 transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5"
+      className="group overflow-hidden rounded-2xl border bg-card p-5 transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5"
     >
+      {venue.image_url && <img src={venue.image_url} alt="" loading="lazy" className="-mx-5 -mt-5 mb-4 h-36 w-[calc(100%+2.5rem)] rounded-t-2xl object-cover" />}
       <div className="mb-4 flex items-center justify-between">
         <div className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
           <MapPin className="size-5" />

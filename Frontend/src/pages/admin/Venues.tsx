@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AdminHeader, Pager, Panel } from '@/components/admin/parts'
+import { ImageField } from '@/components/admin/ImageField'
 import { EmptyState, ErrorState } from '@/components/common/states'
 import { Badge } from '@/components/ui/badge'
 import { ApiError } from '@/api/client'
@@ -33,7 +34,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 // ---------- venue create / edit ----------
 function VenueDialog({ venue, open, onClose }: { venue: Venue | null; open: boolean; onClose: () => void }) {
   const { createVenue, updateVenue } = useCatalogActions()
-  const [form, setForm] = useState({ name: '', area: '', address: '', open: '06:00', close: '00:00', slot: 90 })
+  const [form, setForm] = useState({ name: '', area: '', address: '', open: '06:00', close: '00:00', slot: 90, image: '' })
   const [seen, setSeen] = useState<string>('')
 
   // fill the form when the dialog opens for another venue
@@ -42,8 +43,8 @@ function VenueDialog({ venue, open, onClose }: { venue: Venue | null; open: bool
     setSeen(key)
     if (open) {
       setForm(venue
-        ? { name: venue.name, area: venue.area, address: venue.address, open: hhmm(venue.open_time), close: hhmm(venue.close_time), slot: venue.slot_minutes }
-        : { name: '', area: '', address: '', open: '06:00', close: '00:00', slot: 90 })
+        ? { name: venue.name, area: venue.area, address: venue.address, open: hhmm(venue.open_time), close: hhmm(venue.close_time), slot: venue.slot_minutes, image: venue.image_url ?? '' }
+        : { name: '', area: '', address: '', open: '06:00', close: '00:00', slot: 90, image: '' })
     }
   }
 
@@ -54,7 +55,7 @@ function VenueDialog({ venue, open, onClose }: { venue: Venue | null; open: bool
 
   const busy = createVenue.isPending || updateVenue.isPending
   function save() {
-    const body = { name: form.name.trim(), area: form.area.trim(), address: form.address.trim(), open_time: withSeconds(form.open), close_time: withSeconds(form.close), slot_minutes: 90 }
+    const body = { name: form.name.trim(), area: form.area.trim(), address: form.address.trim(), open_time: withSeconds(form.open), close_time: withSeconds(form.close), slot_minutes: 90, image_url: form.image }
     const options = { onSuccess: () => { toast.success('Venue saved'); onClose() }, onError: failMessage }
     if (venue) updateVenue.mutate({ id: venue.id, ...body }, options)
     else createVenue.mutate(body, options)
@@ -68,6 +69,7 @@ function VenueDialog({ venue, open, onClose }: { venue: Venue | null; open: bool
           <Field label="Name"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
           <Field label="Area"><Input value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} /></Field>
           <div className="sm:col-span-2"><Field label="Address"><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field></div>
+          <div className="sm:col-span-2"><ImageField value={form.image} onChange={(image) => setForm({ ...form, image })} /></div>
           <Field label="Opens"><Input type="time" value={form.open} onChange={(e) => setForm({ ...form, open: e.target.value })} /></Field>
           <Field label="Closes"><Input type="time" value={form.close} onChange={(e) => setForm({ ...form, close: e.target.value })} /></Field>
           <Field label="Slot length (minutes)"><Input value={90} disabled readOnly /></Field>
@@ -123,15 +125,15 @@ function PolicyPanel({ venueId }: { venueId: number }) {
 // ---------- court create / edit ----------
 function CourtDialog({ venueId, court, open, onClose }: { venueId: number; court: Court | null; open: boolean; onClose: () => void }) {
   const { createCourt, updateCourt } = useCatalogActions()
-  const [form, setForm] = useState({ name: '', sport: 'futsal', capacity: 10, price: '1500', active: true })
+  const [form, setForm] = useState({ name: '', sport: 'futsal', capacity: 10, price: '1500', active: true, image: '' })
   const [seen, setSeen] = useState('')
   const key = open ? `${court?.id ?? 'new'}` : ''
   if (key !== seen) {
     setSeen(key)
     if (open) {
       setForm(court
-        ? { name: court.name, sport: court.sport_type, capacity: court.capacity, price: String(court.base_price), active: court.is_active }
-        : { name: '', sport: 'futsal', capacity: 10, price: '1500', active: true })
+        ? { name: court.name, sport: court.sport_type, capacity: court.capacity, price: String(court.base_price), active: court.is_active, image: court.image_url ?? '' }
+        : { name: '', sport: 'futsal', capacity: 10, price: '1500', active: true, image: '' })
     }
   }
   const busy = createCourt.isPending || updateCourt.isPending
@@ -139,8 +141,8 @@ function CourtDialog({ venueId, court, open, onClose }: { venueId: number; court
   function save() {
     const options = { onSuccess: () => { toast.success('Court saved'); onClose() }, onError: failMessage }
     const sport = form.sport as Court['sport_type']
-    if (court) updateCourt.mutate({ id: court.id, name: form.name.trim(), sport_type: sport, capacity: form.capacity, base_price: form.price, is_active: form.active }, options)
-    else createCourt.mutate({ venue_id: venueId, name: form.name.trim(), sport_type: sport, capacity: form.capacity, base_price: form.price }, options)
+    if (court) updateCourt.mutate({ id: court.id, name: form.name.trim(), sport_type: sport, capacity: form.capacity, base_price: form.price, is_active: form.active, image_url: form.image }, options)
+    else createCourt.mutate({ venue_id: venueId, name: form.name.trim(), sport_type: sport, capacity: form.capacity, base_price: form.price, ...(form.image ? { image_url: form.image } : {}) }, options)
   }
 
   return (
@@ -156,6 +158,7 @@ function CourtDialog({ venueId, court, open, onClose }: { venueId: number; court
           </Field>
           <Field label="Players (capacity)"><Input type="number" min={1} value={form.capacity} onChange={(e) => setForm({ ...form, capacity: Number(e.target.value) })} /></Field>
           <Field label="Base price per slot (৳)"><Input type="number" min={0} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></Field>
+          <div className="sm:col-span-2"><ImageField value={form.image} onChange={(image) => setForm({ ...form, image })} /></div>
           {court && (
             <label className="flex items-center gap-2 text-sm sm:col-span-2"><Switch checked={form.active} onCheckedChange={(value) => setForm({ ...form, active: value })} /> Court is active</label>
           )}

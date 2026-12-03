@@ -831,6 +831,52 @@
         }
       }
     },
+    "/api/v1/uploads/images": {
+      "post": {
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Upload Image",
+        "operationId": "upload_image_api_v1_uploads_images_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_image_api_v1_uploads_images_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/venues": {
       "get": {
         "tags": [
@@ -4324,6 +4370,20 @@
         ],
         "title": "AmountByGroup"
       },
+      "Body_upload_image_api_v1_uploads_images_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_image_api_v1_uploads_images_post"
+      },
       "BookingCreate": {
         "properties": {
           "court_id": {
@@ -4690,6 +4750,18 @@
             ],
             "title": "Base Price",
             "description": "price of one slot when no price rule applies"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
           }
         },
         "additionalProperties": false,
@@ -4731,6 +4803,17 @@
           "is_active": {
             "type": "boolean",
             "title": "Is Active"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
           }
         },
         "type": "object",
@@ -4861,6 +4944,18 @@
               }
             ],
             "title": "Is Active"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
           }
         },
         "additionalProperties": false,
@@ -5043,6 +5138,19 @@
           "content"
         ],
         "title": "HistoryMessage"
+      },
+      "ImageResponse": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "ImageResponse"
       },
       "InitializePaymentRequest": {
         "properties": {
@@ -6767,9 +6875,22 @@
             "maximum": 240.0,
             "minimum": 15.0,
             "title": "Slot Minutes",
+            "default": 90,
             "examples": [
-              60
+              90
             ]
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
           }
         },
         "additionalProperties": false,
@@ -6779,8 +6900,7 @@
           "area",
           "address",
           "open_time",
-          "close_time",
-          "slot_minutes"
+          "close_time"
         ],
         "title": "VenueCreate"
       },
@@ -6911,6 +7031,17 @@
           "is_active": {
             "type": "boolean",
             "title": "Is Active"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
           }
         },
         "type": "object",
@@ -7014,6 +7145,18 @@
               }
             ],
             "title": "Is Active"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
           }
         },
         "additionalProperties": false,

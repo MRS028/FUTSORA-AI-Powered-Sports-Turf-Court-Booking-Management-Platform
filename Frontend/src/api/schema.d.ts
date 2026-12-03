@@ -219,6 +219,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/uploads/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Image */
+        post: operations["upload_image_api_v1_uploads_images_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/venues": {
         parameters: {
             query?: never;
@@ -1002,6 +1019,11 @@ export interface components {
             /** Amount */
             amount: string;
         };
+        /** Body_upload_image_api_v1_uploads_images_post */
+        Body_upload_image_api_v1_uploads_images_post: {
+            /** File */
+            file: string;
+        };
         /** BookingCreate */
         BookingCreate: {
             /** Court Id */
@@ -1155,6 +1177,8 @@ export interface components {
              * @description price of one slot when no price rule applies
              */
             base_price: number | string;
+            /** Image Url */
+            image_url?: string | null;
         };
         /** CourtResponse */
         CourtResponse: {
@@ -1171,6 +1195,8 @@ export interface components {
             base_price: string;
             /** Is Active */
             is_active: boolean;
+            /** Image Url */
+            image_url?: string | null;
         };
         /** CourtSummary */
         CourtSummary: {
@@ -1204,6 +1230,8 @@ export interface components {
             base_price?: number | string | null;
             /** Is Active */
             is_active?: boolean | null;
+            /** Image Url */
+            image_url?: string | null;
         };
         /** CourtUsage */
         CourtUsage: {
@@ -1285,6 +1313,11 @@ export interface components {
             role: "user" | "assistant";
             /** Content */
             content: string;
+        };
+        /** ImageResponse */
+        ImageResponse: {
+            /** Url */
+            url: string;
         };
         /** InitializePaymentRequest */
         InitializePaymentRequest: {
@@ -1961,9 +1994,12 @@ export interface components {
             close_time: string;
             /**
              * Slot Minutes
-             * @example 60
+             * @default 90
+             * @example 90
              */
             slot_minutes: number;
+            /** Image Url */
+            image_url?: string | null;
         };
         /**
          * VenuePolicyRequest
@@ -2024,6 +2060,8 @@ export interface components {
             slot_minutes: number;
             /** Is Active */
             is_active: boolean;
+            /** Image Url */
+            image_url?: string | null;
         };
         /** VenueUpdate */
         VenueUpdate: {
@@ -2041,6 +2079,8 @@ export interface components {
             slot_minutes?: number | null;
             /** Is Active */
             is_active?: boolean | null;
+            /** Image Url */
+            image_url?: string | null;
         };
         /** VerifyEmailRequest */
         VerifyEmailRequest: {
@@ -2570,6 +2610,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VenuePolicyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_image_api_v1_uploads_images_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_image_api_v1_uploads_images_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageResponse"];
                 };
             };
             /** @description Validation Error */

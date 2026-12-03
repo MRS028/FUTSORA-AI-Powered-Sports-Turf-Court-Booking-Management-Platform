@@ -47,7 +47,9 @@ class VenueService:
 
     async def create_venue(self, data: VenueCreate) -> Venue:
         check_opening_hours(data.open_time, data.close_time, data.slot_minutes)
-        venue = Venue(**data.model_dump())
+        values = data.model_dump()
+        values["image_url"] = values["image_url"] or None
+        venue = Venue(**values)
         self.venues.add(venue)
         await self.session.commit()
         await self.session.refresh(venue)

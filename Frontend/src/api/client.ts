@@ -38,7 +38,8 @@ function buildUrl(path: string, query?: Query) {
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const { token, logout } = useAuth.getState()
   const headers: Record<string, string> = {}
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+  const isForm = options.body instanceof FormData // the browser sets the multipart header itself
+  if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
 
   let response: Response
@@ -46,7 +47,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     response = await fetch(buildUrl(path, options.query), {
       method: options.method ?? 'GET',
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
       signal: options.signal,
     })
   } catch {

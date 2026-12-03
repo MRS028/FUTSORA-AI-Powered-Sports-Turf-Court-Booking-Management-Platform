@@ -64,7 +64,7 @@ export function CourtDetailPage() {
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <div className="overflow-hidden rounded-3xl border bg-card">
-            <SportCover sport={data.sport_type} className="h-44" />
+            <SportCover sport={data.sport_type} image={data.image_url} className="h-44" />
             <div className="p-6 md:p-8">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>

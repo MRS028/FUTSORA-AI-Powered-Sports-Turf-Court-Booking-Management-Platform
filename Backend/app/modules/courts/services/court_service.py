@@ -38,7 +38,9 @@ class CourtService:
         if not venue.is_active:
             raise BusinessRuleError("Cannot add a court to an inactive venue")
 
-        court = Court(**data.model_dump())
+        values = data.model_dump()
+        values["image_url"] = values["image_url"] or None
+        court = Court(**values)
         self.courts.add(court)
         await commit_or_conflict(self.session, DUPLICATE_NAME_MESSAGE)
         await self.session.refresh(court)
