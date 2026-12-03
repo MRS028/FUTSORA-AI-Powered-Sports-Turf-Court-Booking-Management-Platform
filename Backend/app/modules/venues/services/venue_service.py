@@ -56,6 +56,8 @@ class VenueService:
     async def update_venue(self, venue_id: int, data: VenueUpdate) -> Venue:
         venue = await self.get_venue(venue_id)
         for field, value in data.model_dump(exclude_unset=True).items():
+            if field == "image_url":
+                value = value or None  # an empty text removes the image
             setattr(venue, field, value)
         # checked after applying the changes, so a partial update cannot break the hours
         check_opening_hours(venue.open_time, venue.close_time, venue.slot_minutes)

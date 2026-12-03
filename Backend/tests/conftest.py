@@ -28,6 +28,9 @@ os.environ["SMTP_HOST"] = "smtp.test.invalid"
 os.environ["SMTP_USER"] = "test@example.com"
 os.environ["SMTP_PASS"] = "test-only-password"
 os.environ["EMAIL_FROM"] = "test@example.com"
+os.environ["CLOUDINARY_CLOUD_NAME"] = "testcloud"
+os.environ["CLOUDINARY_API_KEY"] = "test-key"
+os.environ["CLOUDINARY_API_SECRET"] = "test-secret"
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 TEST_PASSWORD = "test-password-123"

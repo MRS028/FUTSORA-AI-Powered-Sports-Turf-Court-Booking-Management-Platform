@@ -10,6 +10,7 @@ from app.core.schemas import (
     TitleText,
     UpdateModel,
 )
+from app.integrations.storage.cloudinary import ImageUrl
 
 
 def check_plain_time(value: time) -> time:
@@ -27,6 +28,7 @@ class VenueCreate(RequestModel):
     close_time: time = Field(examples=["23:00"], description="earlier than open_time = next day")
     # every FUTSORA slot is 90 minutes; opening hours must be a whole number of slots
     slot_minutes: int = Field(90, ge=15, le=240, examples=[90])
+    image_url: ImageUrl | None = None
 
     _check_times = field_validator("open_time", "close_time")(check_plain_time)
 
@@ -39,6 +41,7 @@ class VenueUpdate(UpdateModel):
     close_time: time | None = None
     slot_minutes: int | None = Field(None, ge=15, le=240)
     is_active: bool | None = None
+    image_url: ImageUrl | None = None
 
     _check_times = field_validator("open_time", "close_time")(check_plain_time)
 
@@ -54,6 +57,7 @@ class VenueResponse(BaseModel):
     close_time: time
     slot_minutes: int
     is_active: bool
+    image_url: str | None = None
 
 
 class VenuePolicyRequest(RequestModel):

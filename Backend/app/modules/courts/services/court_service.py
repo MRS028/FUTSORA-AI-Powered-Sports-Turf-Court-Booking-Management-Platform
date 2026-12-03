@@ -47,6 +47,8 @@ class CourtService:
     async def update_court(self, court_id: int, data: CourtUpdate) -> Court:
         court = await self.get_court(court_id)
         for field, value in data.model_dump(exclude_unset=True).items():
+            if field == "image_url":
+                value = value or None  # an empty text removes the image
             setattr(court, field, value)
         await commit_or_conflict(self.session, DUPLICATE_NAME_MESSAGE)
         await self.session.refresh(court)

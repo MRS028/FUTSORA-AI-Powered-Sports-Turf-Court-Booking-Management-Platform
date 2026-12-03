@@ -107,6 +107,12 @@ class Settings(BaseSettings):
     smtp_user: str | None = None
     smtp_pass: SecretStr | None = None
     email_from: str | None = None
+    # Cloudinary stores the venue and court photos (optional; without it uploads answer 503)
+    cloudinary_cloud_name: str | None = None
+    cloudinary_api_key: str | None = None
+    cloudinary_api_secret: SecretStr | None = None
+    cloudinary_folder: str = "futsora"
+
     # how long the link in the verification email works
     email_verify_hours: int = Field(24, ge=1)
 
@@ -134,6 +140,12 @@ class Settings(BaseSettings):
     @property
     def timezone(self) -> ZoneInfo:
         return ZoneInfo(self.venue_timezone)
+
+    @property
+    def cloudinary_enabled(self) -> bool:
+        return bool(
+            self.cloudinary_cloud_name and self.cloudinary_api_key and self.cloudinary_api_secret
+        )
 
     @property
     def email_enabled(self) -> bool:

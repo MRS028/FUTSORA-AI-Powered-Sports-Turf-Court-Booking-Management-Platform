@@ -28,6 +28,7 @@ class Venue(Base):
     close_time: Mapped[time]
     slot_minutes: Mapped[int]
     is_active: Mapped[bool] = mapped_column(server_default=true())
+    image_url: Mapped[str | None] = mapped_column(String(500))
 
     # lazy="raise" forces us to load relations on purpose and avoids N+1 queries
     courts: Mapped[list["Court"]] = relationship(back_populates="venue", lazy="raise")

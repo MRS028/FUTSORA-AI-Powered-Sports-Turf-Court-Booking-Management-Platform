@@ -31,6 +31,7 @@ from app.modules.reports.controllers import (
     dashboard_controller,
     report_controller,
 )
+from app.modules.uploads.controllers import upload_controller
 from app.modules.users.controllers import admin_user_controller, customer_controller
 from app.modules.venues.controllers import venue_controller
 
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
         auth_controller.router,
         admin_user_controller.router,
         venue_controller.router,
+        upload_controller.router,
         venue_controller.admin_router,
         court_controller.router,
         court_controller.price_rule_router,

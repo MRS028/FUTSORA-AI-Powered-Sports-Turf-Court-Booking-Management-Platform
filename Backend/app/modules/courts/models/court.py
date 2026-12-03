@@ -43,6 +43,7 @@ class Court(Base):
     capacity: Mapped[int]
     base_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     is_active: Mapped[bool] = mapped_column(server_default=true())
+    image_url: Mapped[str | None] = mapped_column(String(500))
 
     venue: Mapped["Venue"] = relationship(back_populates="courts", lazy="raise")
     price_rules: Mapped[list["PriceRule"]] = relationship(lazy="raise", passive_deletes=True)

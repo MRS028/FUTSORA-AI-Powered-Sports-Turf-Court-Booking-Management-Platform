@@ -5,6 +5,7 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.schemas import Money, RequestModel, ShortText, UpdateModel
+from app.integrations.storage.cloudinary import ImageUrl
 from app.modules.courts.models import DayType, SportType
 from app.modules.venues.schemas.venue import check_plain_time
 
@@ -15,6 +16,7 @@ class CourtCreate(RequestModel):
     sport_type: SportType
     capacity: int = Field(gt=0, le=100)
     base_price: Money = Field(description="price of one slot when no price rule applies")
+    image_url: ImageUrl | None = None
 
 
 class CourtUpdate(UpdateModel):
@@ -23,6 +25,7 @@ class CourtUpdate(UpdateModel):
     capacity: int | None = Field(None, gt=0, le=100)
     base_price: Money | None = None
     is_active: bool | None = None
+    image_url: ImageUrl | None = None
 
 
 class CourtResponse(BaseModel):
@@ -35,6 +38,7 @@ class CourtResponse(BaseModel):
     capacity: int
     base_price: Decimal
     is_active: bool
+    image_url: str | None = None
 
 
 class CourtFilters(BaseModel):
