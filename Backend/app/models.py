@@ -1,6 +1,7 @@
 """Imports every model once, so SQLAlchemy and Alembic know about all tables."""
 
 from app.core.database import Base
+from app.core.rate_limit import RateLimitHit
 from app.modules.app_settings import models as app_settings
 from app.modules.bookings import models as bookings
 from app.modules.chat import models as chat
@@ -15,6 +16,7 @@ from app.modules.venues import models as venues
 
 __all__ = [
     "Base",
+    "RateLimitHit",
     "app_settings",
     "bookings",
     "chat",

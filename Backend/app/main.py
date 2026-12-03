@@ -13,7 +13,6 @@ from app.core.config import get_settings
 from app.core.database import close_database
 from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import setup_logging
-from app.core.rate_limit import RateLimiter
 from app.core.security_headers import SecurityHeadersMiddleware
 from app.mcp_server.server import build_mcp_server
 from app.modules.app_settings.controllers import settings_controller
@@ -69,7 +68,6 @@ def create_app() -> FastAPI:
             allow_headers=["Authorization", "Content-Type"],
         )
 
-    app.state.rate_limiter = RateLimiter()
     app.add_middleware(SecurityHeadersMiddleware, hsts=settings.is_production)
     register_exception_handlers(app)
     routers = (

@@ -50,7 +50,7 @@ async def upload_avatar(
     file: Annotated[UploadFile, File()],
 ) -> ImageResponse:
     # any signed in user may upload a profile photo, so it is smaller and limited
-    limiter.check(f"avatar:{user.id}", 10, 3600)
+    await limiter.check(f"avatar:{user.id}", 10, 3600)
     return ImageResponse(
         url=await store.upload(await read_checked_image(file, 2 * 1024 * 1024), "avatar")
     )

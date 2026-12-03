@@ -29,7 +29,7 @@ async def register(
     service: AuthServiceDep,
     background: BackgroundTasks,
 ) -> User:
-    limiter.check(f"register:{client_ip(request)}", get_settings().rate_limit_register, 3600)
+    await limiter.check(f"register:{client_ip(request)}", get_settings().rate_limit_register, 3600)
     user = await service.register(data)
     # the mail is sent after the response, so a slow mail server does not slow registration
     background.add_task(send_verification_email, user.id, user.email, user.name)
@@ -42,7 +42,7 @@ async def login(
 ) -> TokenResponse:
     # password guess thamate: ek IP theke ek email e 5 minute e limit
     key = f"login:{client_ip(request)}:{data.email.lower()}"
-    limiter.check(key, get_settings().rate_limit_login, 300)
+    await limiter.check(key, get_settings().rate_limit_login, 300)
     return await service.login(data)
 
 
@@ -64,7 +64,7 @@ async def change_password(
     service: AuthServiceDep,
 ) -> MessageResponse:
     # someone with a stolen token must not be able to guess the current password
-    limiter.check(f"password:{user.id}", 5, 300)
+    await limiter.check(f"password:{user.id}", 5, 300)
     await service.change_password(user, data)
     return MessageResponse(message="Your password is changed.")
 
@@ -86,7 +86,7 @@ async def resend_verification(
     background: BackgroundTasks,
 ) -> MessageResponse:
     # 3 mails an hour for one email from one IP, so this cannot be used to spam someone
-    limiter.check(f"resend:{client_ip(request)}:{data.email}", 3, 3600)
+    await limiter.check(f"resend:{client_ip(request)}:{data.email}", 3, 3600)
     user = await service.find_unverified(data.email)
     if user is not None:
         background.add_task(send_verification_email, user.id, user.email, user.name)
