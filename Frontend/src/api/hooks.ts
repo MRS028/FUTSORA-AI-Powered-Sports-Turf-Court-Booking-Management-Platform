@@ -181,6 +181,14 @@ export function useCancelBooking() {
   })
 }
 
+export function usePaymentRefunds(paymentId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ['payment-refunds', paymentId],
+    enabled,
+    queryFn: () => api<Page<Refund>>(`/payments/${paymentId}/refunds`),
+  })
+}
+
 export function useBookingPayments(bookingId: number) {
   return useQuery({
     queryKey: ['booking-payments', bookingId],

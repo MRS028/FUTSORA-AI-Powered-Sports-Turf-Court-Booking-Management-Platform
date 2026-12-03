@@ -10,8 +10,24 @@ import {
 import { ErrorState } from '@/components/common/states'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { ApiError } from '@/api/client'
-import { useBooking, useBookingPayments, useCancelBooking, useCourt, useInitPayment, useVenue } from '@/api/hooks'
+import { useBooking, useBookingPayments, useCancelBooking, useCourt, useInitPayment, usePaymentRefunds, useVenue } from '@/api/hooks'
 import { dayOf, money, timeOf } from '@/lib/format'
+
+// refunds of one payment, so the customer can see where the money is
+function PaymentRefunds({ paymentId, enabled }: { paymentId: number; enabled: boolean }) {
+  const refunds = usePaymentRefunds(paymentId, enabled)
+  if (!refunds.data || refunds.data.items.length === 0) return null
+  return (
+    <ul className="mt-2 space-y-1">
+      {refunds.data.items.map((refund) => (
+        <li key={refund.id} className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span>Refund {money(refund.amount)}</span>
+          <StatusBadge status={refund.status} />
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 export function BookingDetailPage() {
   const id = Number(useParams().id)
@@ -120,6 +136,7 @@ export function BookingDetailPage() {
                     <div>
                       <p className="font-medium capitalize">{payment.payment_type} · {payment.gateway === 'offline' ? payment.method ?? 'offline' : 'SSLCommerz'}</p>
                       <p className="text-xs text-muted-foreground">{payment.transaction_id}</p>
+                      <PaymentRefunds paymentId={payment.id} enabled={['paid', 'partially_refunded', 'refunded'].includes(payment.status)} />
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="font-semibold">{money(payment.amount)}</span>
@@ -131,7 +148,7 @@ export function BookingDetailPage() {
             ) : (
               <p className="text-sm text-muted-foreground">No payments yet.</p>
             )}
-            <p className="mt-3 text-xs text-muted-foreground">Refunds are decided by the venue. Contact them if you cancelled a paid booking.</p>
+            <p className="mt-3 text-xs text-muted-foreground">If you cancelled a paid booking, the refund the venue approves shows under the payment.</p>
           </div>
         </div>
       </div>
