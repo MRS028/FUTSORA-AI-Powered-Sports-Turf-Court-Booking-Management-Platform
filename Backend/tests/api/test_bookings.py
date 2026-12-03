@@ -325,6 +325,7 @@ async def test_expired_hold_frees_the_slot(api, shop, session_factory):
 
     assert second.status_code == 201
     assert old.json()["status"] == "cancelled"
+    assert old.json()["cancelled_by"] == "expired"
 
 
 @pytest.mark.parametrize(
@@ -452,6 +453,7 @@ async def test_cancel_frees_the_slot_and_cannot_be_repeated(api, shop):
     assert stolen.status_code == 403
     assert cancelled.json()["status"] == "cancelled"
     assert cancelled.json()["cancelled_at"] is not None
+    assert cancelled.json()["cancelled_by"] == "customer"
     assert again.status_code == 409
     assert rebooked.status_code == 201
 
@@ -467,6 +469,7 @@ async def test_confirmed_booking_follows_the_cancellation_window(api, shop):
 
     assert by_player.status_code == 422
     assert by_admin.status_code == 200
+    assert by_admin.json()["cancelled_by"] == "staff"
 
 
 async def test_status_changes_follow_the_state_machine(api, shop):

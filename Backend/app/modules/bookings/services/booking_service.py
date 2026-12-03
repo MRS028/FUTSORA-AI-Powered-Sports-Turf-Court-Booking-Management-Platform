@@ -130,6 +130,7 @@ class BookingService:
         check_cancellation_allowed(actor.role, booking.status, booking.start_at, window_hours, now)
         booking.status = BookingStatus.CANCELLED
         booking.cancelled_at = now
+        booking.cancelled_by = "staff" if is_staff(actor) else "customer"
         return await self._save(booking)
 
     async def change_status(self, booking_id: int, new_status: BookingStatus) -> Booking:

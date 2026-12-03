@@ -48,6 +48,8 @@ class Booking(CreatedAtMixin, Base):
     # unpaid pending booking ei somoy porjonto slot dhore rakhbe
     hold_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # customer, staff, or expired (the unpaid hold ran out); empty for old rows
+    cancelled_by: Mapped[str | None] = mapped_column(String(20))
     created_by: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
 
     court: Mapped["Court"] = relationship(lazy="raise")

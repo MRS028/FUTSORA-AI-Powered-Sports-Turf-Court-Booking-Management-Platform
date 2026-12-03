@@ -75,7 +75,7 @@ class BookingRepository:
         statement = (
             update(Booking)
             .where(hold_is_over())
-            .values(status=BookingStatus.CANCELLED, cancelled_at=func.now())
+            .values(status=BookingStatus.CANCELLED, cancelled_at=func.now(), cancelled_by="expired")
         )
         await self.session.execute(statement)
 

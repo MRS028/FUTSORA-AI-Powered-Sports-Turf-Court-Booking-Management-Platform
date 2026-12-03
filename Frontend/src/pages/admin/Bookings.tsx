@@ -108,7 +108,12 @@ export function AdminBookingsPage() {
                     <div className="font-medium">{money(booking.total_price)}</div>
                     <div className="text-xs text-muted-foreground">{money(booking.advance_paid)}</div>
                   </TableCell>
-                  <TableCell><StatusBadge status={booking.status} /></TableCell>
+                  <TableCell>
+                    <StatusBadge status={booking.status} />
+                    {booking.status === 'cancelled' && booking.cancelled_by && (
+                      <div className="mt-1 text-xs text-muted-foreground">by {booking.cancelled_by === 'expired' ? 'timeout' : booking.cancelled_by}</div>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap justify-end gap-1.5">
                       {(booking.status === 'pending' || booking.status === 'confirmed') && (

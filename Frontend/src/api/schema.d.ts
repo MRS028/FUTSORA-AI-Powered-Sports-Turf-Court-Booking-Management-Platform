@@ -1312,6 +1312,8 @@ export interface components {
             hold_expires_at: string | null;
             /** Cancelled At */
             cancelled_at: string | null;
+            /** Cancelled By */
+            cancelled_by: string | null;
             /** Created By */
             created_by: number;
             /** Created At */

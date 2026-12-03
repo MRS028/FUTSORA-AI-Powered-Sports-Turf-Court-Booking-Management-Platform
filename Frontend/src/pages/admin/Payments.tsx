@@ -14,7 +14,7 @@ import { AdminHeader, Chips, Pager } from '@/components/admin/parts'
 import { EmptyState, ErrorState } from '@/components/common/states'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { ApiError } from '@/api/client'
-import { useAdminPayments, useCreateRefund, useRefundQuote, useReviewPayment } from '@/api/hooks'
+import { useAdminPayments, useBooking, useCreateRefund, useRefundQuote, useReviewPayment } from '@/api/hooks'
 import type { Payment } from '@/api/types'
 import { money } from '@/lib/format'
 
@@ -30,6 +30,26 @@ const STATUSES: { value: string | undefined; label: string }[] = [
   { value: 'failed', label: 'Failed' },
   { value: 'refunded', label: 'Refunded' },
 ]
+
+const WHO_CANCELLED: Record<string, string> = {
+  customer: 'Cancelled by the customer',
+  staff: 'Cancelled by staff',
+  expired: 'Hold expired (not paid in time)',
+}
+
+// shows the state of the booking, so the admin can see which payments are for a cancelled booking
+function BookingCell({ bookingId }: { bookingId: number }) {
+  const booking = useBooking(bookingId)
+  const data = booking.data
+  return (
+    <div>
+      <p>#{bookingId}</p>
+      {data && data.status === 'cancelled' && (
+        <p className="text-xs text-destructive">{(data.cancelled_by && WHO_CANCELLED[data.cancelled_by]) || 'Cancelled'}</p>
+      )}
+    </div>
+  )
+}
 
 function RefundDialog({ payment, onClose }: { payment: Payment | null; onClose: () => void }) {
   const quote = useRefundQuote(payment?.id ?? 0, !!payment)
@@ -134,7 +154,7 @@ export function AdminPaymentsPage() {
               {data.items.map((payment) => (
                 <TableRow key={payment.id}>
                   <TableCell className="font-medium">{payment.id}</TableCell>
-                  <TableCell>#{payment.booking_id}</TableCell>
+                  <TableCell><BookingCell bookingId={payment.booking_id} /></TableCell>
                   <TableCell className="capitalize">{payment.payment_type}</TableCell>
                   <TableCell className="capitalize">{payment.gateway}{payment.method ? ` · ${payment.method}` : ''}</TableCell>
                   <TableCell className="text-right font-medium">{money(payment.amount)}</TableCell>

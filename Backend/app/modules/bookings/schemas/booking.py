@@ -94,5 +94,6 @@ class BookingResponse(BaseModel):
     advance_paid: Decimal
     hold_expires_at: VenueDateTime | None
     cancelled_at: VenueDateTime | None
+    cancelled_by: str | None
     created_by: int
     created_at: VenueDateTime
