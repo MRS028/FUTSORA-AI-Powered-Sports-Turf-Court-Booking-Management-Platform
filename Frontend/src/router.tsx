@@ -18,6 +18,7 @@ import { AdminBookingsPage } from '@/pages/admin/Bookings'
 import { DailyReportPage } from '@/pages/admin/DailyReport'
 import { AdminPaymentsPage } from '@/pages/admin/Payments'
 import { AdminRefundsPage } from '@/pages/admin/Refunds'
+import { AdminVenuesPage } from '@/pages/admin/Venues'
 
 export const router = createBrowserRouter([
   {
@@ -51,6 +52,7 @@ export const router = createBrowserRouter([
               { path: 'daily', element: <DailyReportPage /> },
               { path: 'payments', element: <AdminPaymentsPage /> },
               { path: 'refunds', element: <AdminRefundsPage /> },
+              { path: 'venues', element: <AdminVenuesPage /> },
             ],
           },
         ],

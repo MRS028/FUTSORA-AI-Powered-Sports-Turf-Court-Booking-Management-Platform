@@ -385,3 +385,40 @@ export function useRefundActions() {
     }),
   }
 }
+
+// ---------- admin: venues, courts, pricing ----------
+
+export function useAdminVenues(page: number, search?: string) {
+  return useQuery({
+    queryKey: ['admin-venues', page, search],
+    queryFn: () => api<Page<Venue>>('/admin/venues', { query: { page, size: 6, search } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useAdminCourts(venueId: number) {
+  return useQuery({
+    queryKey: ['admin-courts', venueId],
+    queryFn: () => api<Page<Court>>('/admin/courts', { query: { venue_id: venueId, size: 100 } }),
+  })
+}
+
+// one hook that gives all create / update / delete actions, they all refresh the same lists
+export function useCatalogActions() {
+  const client = useQueryClient()
+  const refresh = () => {
+    for (const key of ['admin-venues', 'admin-courts', 'venues', 'courts', 'price-rules', 'venue-policy']) {
+      client.invalidateQueries({ queryKey: [key] })
+    }
+  }
+  const make = <T>(fn: (input: T) => Promise<unknown>) => useMutation({ mutationFn: fn, onSuccess: refresh })
+  return {
+    createVenue: make((body: Schemas['VenueCreate']) => api('/venues', { method: 'POST', body })),
+    updateVenue: make(({ id, ...body }: { id: number } & Schemas['VenueUpdate']) => api(`/venues/${id}`, { method: 'PATCH', body })),
+    savePolicy: make(({ id, ...body }: { id: number } & Schemas['VenuePolicyRequest']) => api(`/venues/${id}/policy`, { method: 'PUT', body })),
+    createCourt: make((body: Schemas['CourtCreate']) => api('/courts', { method: 'POST', body })),
+    updateCourt: make(({ id, ...body }: { id: number } & Schemas['CourtUpdate']) => api(`/courts/${id}`, { method: 'PATCH', body })),
+    createRule: make(({ courtId, ...body }: { courtId: number } & Schemas['PriceRuleCreate']) => api(`/courts/${courtId}/price-rules`, { method: 'POST', body })),
+    deleteRule: make((id: number) => api(`/price-rules/${id}`, { method: 'DELETE' })),
+  }
+}
