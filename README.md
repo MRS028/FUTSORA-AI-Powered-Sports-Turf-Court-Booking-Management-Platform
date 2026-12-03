@@ -231,7 +231,8 @@ Rules:
 | GET | `/bookings`, `/bookings/{id}` | player sees own; staff and admin see all |
 | POST | `/bookings/{id}/cancel` | owner, staff, admin |
 | PATCH | `/bookings/{id}/status` | staff, admin |
-| GET | `/customers` | staff, admin (to find a customer) |
+| GET | `/customers` | staff, admin (to find a customer; `?ids=1&ids=2` gives names for a list of user ids) |
+| GET, POST, PATCH, DELETE | `/price-adjustments` | admin (offers and price increases, below) |
 
 Times are sent with a time zone, for example `2027-01-05T18:00:00+06:00`.
 
@@ -257,7 +258,12 @@ stateDiagram-v2
 ```
 
 - **Price:** each slot takes the matching weekday or weekend price rule, otherwise the base
-  price. The membership discount is applied to the sum.
+  price. Then the venue's **price adjustments** for that date are applied (below), and last the
+  membership discount is applied to the sum.
+- **Price adjustments (offers and increases):** an admin sets a *discount* or an *increase* of a percent
+  for a date range, for the whole venue or one court (Eid, tournament days, quiet weekdays). Several that
+  cover the same day add up. The slot list and the quote show the new price, and the quote lists them in
+  `price_notes`. Bookings already made keep the price they were made with. Discounts are limited to 100%, increases to 300%.
 - **Double booking:** a PostgreSQL exclusion constraint rejects overlaps, even when two
   requests arrive together.
 - **Hold:** a player's pending booking is released after the venue's `hold_minutes`. It is confirmed
@@ -571,8 +577,10 @@ MCP Inspector and Claude Desktop themselves were **not** tried.
 uv run --directory Backend python -m scripts.seed
 ```
 
-This creates two **demo** venues with five courts, price rules and a policy. They are
-invented examples, not real businesses or real policies. It is safe to run again.
+This creates twelve **demo** venues (Dhaka, Chattogram, Sylhet, Rajshahi, Khulna) with 29 courts, price rules and
+a policy. They are invented examples, not real businesses or real policies. It is safe to run again.
+With Cloudinary set in `.env` it also draws a picture for each venue and sport and uploads it (needs Pillow, a
+dev dependency). The pictures are simple drawings marked DEMO, not photos of real places.
 
 ### Demo credentials
 

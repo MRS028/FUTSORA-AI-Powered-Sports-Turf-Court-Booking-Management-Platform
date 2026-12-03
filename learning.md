@@ -806,6 +806,16 @@ Lazy loading (প্রথম download ১.৫ MB থেকে ~০.৯ MB), sta
 - ইমেইল বদলানো রাখিনি: বদলালে আবার নিশ্চিতকরণ লাগত।
 - শিক্ষা: Base UI-তে menu label `Group`-এর ভেতরে না থাকলে পুরো পেজ ভেঙে যায়; ব্রাউজারে সত্যিই খুলে দেখা জরুরি।
 
+## Phase 15e: Offers, demo data, deploy প্রস্তুতি
+
+- **Price adjustment (offer / increase):** admin কোনো তারিখের জন্য venue বা একটি court-এর দাম % হিসেবে কমাতে (discount, সর্বোচ্চ ১০০%) বা বাড়াতে (increase, সর্বোচ্চ ৩০০%) পারে। হিসাবের ক্রম: slot-এর নিয়মের দাম → adjustment → সবশেষে member discount। একই দিনে একাধিক থাকলে যোগ হয়। পুরনো booking-এর দাম বদলায় না, কারণ booking-এর সময় total সংরক্ষিত হয়।
+- **কেন percent, নতুন দাম নয়?** price rule আলাদা আছে; offer হলো তার ওপরের অস্থায়ী স্তর, তাই মুছলেই আগের দামে ফেরে। `signed_percent` দিয়ে এক জায়গায় হিসাব হয়।
+- **নাম দেখানো:** admin booking তালিকায় `User #26` এর বদলে নাম; `GET /customers?ids=...` যে কোনো role-এর নাম দেয় (শুধু staff/admin)।
+- **Demo data:** ১২টি venue, ছবিসহ। ছবি Pillow দিয়ে আঁকা (আসল ছবি নয়, DEMO লেখা) এবং Cloudinary-তে আপলোড; seed দুইবার চালালে নতুন ছবি আপলোড হয় না।
+- **Refund status:** customer booking পাতায় প্রতিটি payment-এর নিচে refund-এর অবস্থা।
+- **Deploy:** `render.yaml` + `docs/deployment.md`। embedding service production-এ ঐচ্ছিক (free plan-এ model চলে না); ছাড়া assistant চলে, শুধু venue rules খোঁজে না।
+- শিক্ষা: Neon-এর URL-এ `sslmode=require` asyncpg বোঝে না, `ssl=require` লাগে।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।
