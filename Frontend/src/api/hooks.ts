@@ -448,6 +448,30 @@ export function useCatalogActions() {
   }
 }
 
+// ---------- admin: offers and price increases ----------
+
+export function usePriceAdjustments(venueId: number | undefined) {
+  return useQuery({
+    queryKey: ['price-adjustments', venueId],
+    enabled: venueId !== undefined,
+    queryFn: () => api<Page<Schemas['AdjustmentResponse']>>('/price-adjustments', { query: { venue_id: venueId, size: 100 } }),
+  })
+}
+
+export function usePriceAdjustmentActions() {
+  const client = useQueryClient()
+  // prices change, so cached slots and quotes are old now
+  const refresh = () => {
+    for (const key of ['price-adjustments', 'slots', 'quote']) client.invalidateQueries({ queryKey: [key] })
+  }
+  const useAction = <T,>(fn: (input: T) => Promise<unknown>) => useMutation({ mutationFn: fn, onSuccess: refresh })
+  return {
+    create: useAction((body: Schemas['AdjustmentCreate']) => api('/price-adjustments', { method: 'POST', body })),
+    update: useAction(({ id, ...body }: { id: number } & Schemas['AdjustmentUpdate']) => api(`/price-adjustments/${id}`, { method: 'PATCH', body })),
+    remove: useAction((id: number) => api(`/price-adjustments/${id}`, { method: 'DELETE' })),
+  }
+}
+
 // ---------- admin: users and memberships ----------
 
 export function useAdminUsers(params: { role?: string; search?: string; page: number }) {

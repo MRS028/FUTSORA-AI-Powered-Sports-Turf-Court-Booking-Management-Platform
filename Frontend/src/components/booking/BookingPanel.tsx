@@ -96,6 +96,9 @@ export function BookingPanel({ courtId, selected, onClear }: Props) {
           <dt className="text-muted-foreground">Subtotal</dt>
           <dd>{money(q?.subtotal ?? estimate)}</dd>
         </div>
+        {q && q.price_notes && q.price_notes.length > 0 && (
+          <div className="text-xs text-muted-foreground">Price includes: {q.price_notes.join(', ')}</div>
+        )}
         {q && Number(q.discount_amount) > 0 && (
           <div className="flex justify-between text-success">
             <dt className="inline-flex items-center gap-1"><Tag className="size-3.5" /> Member discount ({Number(q.discount_percent)}%)</dt>
