@@ -851,6 +851,16 @@ Lazy loading (প্রথম download ১.৫ MB থেকে ~০.৯ MB), sta
 - অন্যের notification পড়তে চাইলে 404 (আছে কি নেই বলা হয় না)।
 - Frontend: navbar-এ bell (unread সংখ্যা, প্রতি ৩০ সেকেন্ডে check), dropdown-এ সর্বশেষ ৮টি, `/notifications` পেজে All/Unread ও pagination। WebSocket/push বানাইনি: polling সহজ ও নির্ভরযোগ্য, কয়েক সেকেন্ড দেরি এই প্রজেক্টে সমস্যা নয়।
 
+## Phase 15j: বাকি সীমাবদ্ধতাগুলো ঠিক করা
+
+- **Auto refund:** cancel হলে online payment-এর policy-অনুযায়ী refund gateway-তে চাওয়া হয় (setting দিয়ে বন্ধ করা যায়)। cash আর no-refund window-এর cancel admin-এর হাতে। Refund `processing` থাকে যতক্ষণ gateway নিশ্চিত না করে; gateway ব্যর্থ হলেও cancel আটকায় না (`except AppError` + rollback)। শিক্ষা: পুরনো refund test-গুলো হাতে refund করত; auto চালু থাকলে দুবার refund হয়ে যেত, তাই fixture-এ setting বন্ধ করে নতুন টেস্ট আলাদা লিখেছি।
+- **Email copy:** `notify(..., email=True)` শুধু session-এ মনে রাখে, commit সফল হলে আলাদা task মেইল পাঠায়। Rollback হলে মেইল যায় না। প্রথম payment-এর মেইল আলাদা (confirmation + invoice) তাই সেটার দ্বিতীয় মেইল পাঠাই না।
+- **৯০ মিনিট:** `ALLOWED_SLOT_MINUTES` (default [90]) দিয়ে API-তে ঠিক করা। টেস্টে [60, 90] দেওয়া, কারণ অনেক পুরনো টেস্ট ৬০ মিনিট ধরে লেখা — production-এ শুধু ৯০।
+- **Rate limiter:** memory থেকে PostgreSQL টেবিলে (`rate_limit_hits`)। প্রতি key-তে `pg_advisory_xact_lock` দিয়ে একসাথে দুটো request একই সীমা পার হতে পারে না। সময় database-এর ঘড়িতে, তাই সার্ভারের ঘড়ি আলাদা হলেও সমস্যা নেই। প্রতি check-এ commit, তাই পরে request ব্যর্থ হলেও গোনা থাকে।
+- **Terms acceptance:** server `accepted_terms` চায়, আর booking-এ `terms_accepted_at` ও terms-এর SHA-256 hash রাখে (পরে terms বদলালেও প্রমাণ থাকে কোন লেখায় রাজি হয়েছিল)। Staff walk-in-এ লাগে না।
+- **Contact form:** DB-তে সংরক্ষণ, rate limit (৫/ঘণ্টা/IP), admin-কে notification, `/admin/messages`-এ পড়া ও handled করা। আগে ফর্ম বানাইনি কারণ কেউ পেত না; এখন পায়।
+- **ইচ্ছাকৃত রেখেছি:** Terms/privacy পেজে "demo, আইনি পরামর্শ নয়" লেখা — এটা সত্য, তাই সরাইনি। Push/SMS বানাইনি: বাইরের সেবা (VAPID/SMS provider) ও চাবি লাগে।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।

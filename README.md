@@ -651,8 +651,18 @@ The same time twice is rejected unless it is `00:00`.
 
 **Venue information.** A venue has `area`, `address`, `description`, `phone`, `facilities` (a short list) and `terms`
 (terms and conditions). They are shown on the venue page; the terms are shown again in the booking panel with a
-checkbox the customer must tick before "Book and pay advance". The tick is a screen check only; the server does not
-store an acceptance. The demo venues have invented texts.
+checkbox the customer must tick before "Book and pay advance". The server also checks it: `POST /bookings` needs
+`accepted_terms: true` when the venue has terms and a player books for themselves, and the booking keeps
+`terms_accepted_at` and a SHA-256 hash of the exact text that was accepted. Staff who book for a walk-in customer need no
+tick (the customer agrees in person). Bookings made before this field existed have no record. The demo venues have
+invented texts.
+
+**After a cancel.** If the setting "Refund online payments automatically on cancel" is on (default), cancelling a booking
+asks the gateway for the refund the venue policy allows, for online payments only. Cash payments and cancels inside the
+no-refund window stay with the admin (Payments page). The refund is "processing" until the gateway confirms; a gateway
+problem never stops the cancel. Players get an in-app notification and an email copy of cancellations, payments and
+refunds (setting "Also email important notifications"). Every slot is 90 minutes: the API refuses other lengths
+(`ALLOWED_SLOT_MINUTES`, default `[90]`). Push messages and SMS do not exist; they need an outside provider.
 
 **Assistant for guests.** `POST /chat` works without a login, limited to 20 questions a minute per IP (per user
 when logged in). Guests can ask about venues, free slots, prices and rules. For booking or "my bookings" the
@@ -699,8 +709,9 @@ The email is not editable: changing it would need a new confirmation flow.
 Open to everyone, no sign in: `/about`, `/how-it-works`, `/sports` (sport guide, links to `/courts?sport=...`),
 `/pricing` (how a price is made, with a demo example), `/areas` (venues counted per area, links to `/venues?q=...`),
 `/faq`, `/contact`, `/terms`, `/privacy`. They are linked from the navbar (wide screens and the phone menu) and the footer.
-Terms and privacy are plain demo texts for a university project, not legal advice. The contact page has no form, because
-nothing could receive it. After sign up the user is sent to `/check-email`, which says where the link was sent.
+Terms and privacy are plain demo texts for a university project, not legal advice, and the pages say so on purpose.
+The contact page has a form (`POST /contact`, 5 messages an hour per IP): messages are stored, admins get a notification,
+and they are read and marked handled on `/admin/messages` (reply is by email from the admin's own mail program). After sign up the user is sent to `/check-email`, which says where the link was sent.
 
 **Invoice.** Every booking has an invoice at `GET /bookings/{id}/invoice` and on the page `/bookings/:id/invoice` (print or save as PDF). It is calculated from the booking, payments and refunds, so it always matches them. The booking confirmed mail carries the invoice in the body and as an attached `.html` file. Not verified: delivery to a real inbox (tests use a fake mail sender).
 
@@ -823,8 +834,8 @@ branches against the real gateway are covered only by mocks.
 
 **Known limits**
 
-- Rate limits live in the memory of one process. With several workers or servers each has its
-  own counters; use a shared store such as Redis then. Behind a proxy start uvicorn with
+- Rate limits are kept in the database (`rate_limit_hits`), so every worker and server shares them and a restart
+  does not reset them. Each check is one small query. Behind a proxy start uvicorn with
   `--proxy-headers` so the client address is the real one. `/mcp` has no rate limit yet.
 - No CAPTCHA and no account lock after many failed logins; only the rate limit.
 - **Not verified:** the SSLCommerz sandbox (needs store credentials), sandbox refunds, the IPN

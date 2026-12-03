@@ -60,8 +60,7 @@ Then add venues from the admin panel (pictures are uploaded to Cloudinary there)
 
 ## Limits to know
 
-- The rate limiter keeps its counters in memory. This is correct for one worker, which is what the free plan runs.
-  With several workers each would count alone; use Redis then.
+- The rate limiter keeps its counters in the database, so several workers or servers share them.
 - The first request after idle is slow (Render free sleeps). Unpaid booking holds are released when the next request
   touches bookings, not by a timer, so an idle server needs no extra job.
 - Use the SSLCommerz **sandbox** until the live store is approved. Never put live keys in the repository.
