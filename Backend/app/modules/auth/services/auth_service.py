@@ -20,6 +20,7 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
+from app.modules.app_settings.services.runtime_settings import RuntimeSettings
 from app.modules.auth.schemas.auth import (
     ChangePasswordRequest,
     LoginRequest,
@@ -43,6 +44,8 @@ class AuthService:
         self.users = UserRepository(session)
 
     async def register(self, data: RegisterRequest) -> User:
+        if not (await RuntimeSettings.load(self.session)).get("registration_open"):
+            raise ForbiddenError("New sign ups are closed right now", code="REGISTRATION_CLOSED")
         if await self.users.get_by_email(data.email):
             raise ConflictError(DUPLICATE_EMAIL_MESSAGE)
 

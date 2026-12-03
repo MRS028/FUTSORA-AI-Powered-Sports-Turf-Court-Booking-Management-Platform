@@ -8,6 +8,7 @@ from app.core.config import get_settings
 from app.integrations.embeddings.client import EmbeddingClient
 from app.integrations.llm.client import LLMClient
 from app.integrations.llm.schemas import LLMReply, Message, ToolResult
+from app.modules.app_settings.services.runtime_settings import RuntimeSettings
 from app.modules.chat.repositories.chat_log_repository import ChatLogRepository
 from app.modules.chat.schemas.chat import ChatRequest
 from app.modules.chat.schemas.reply import BookingProposal, ChatResponse
@@ -21,9 +22,14 @@ MAX_CALLS_PER_ROUND = 5
 
 class ChatService:
     def __init__(
-        self, session: AsyncSession, llm: LLMClient, embedder: EmbeddingClient | None = None
+        self,
+        session: AsyncSession,
+        llm: LLMClient,
+        embedder: EmbeddingClient | None = None,
+        runtime: RuntimeSettings | None = None,
     ) -> None:
         self.session = session
+        self.runtime = runtime or RuntimeSettings({})
         self.llm = llm
         self.embedder = embedder
         self.logs = ChatLogRepository(session)
@@ -31,6 +37,10 @@ class ChatService:
     async def reply(self, user: User | None, request: ChatRequest) -> ChatResponse:
         now = datetime.now(get_settings().timezone)
         system_prompt = build_system_prompt(now, user.role if user else "guest", request.message)
+        extra = str(self.runtime.get("assistant_instructions"))
+        if extra:
+            # written by an admin, so it is trusted like the rest of the rules
+            system_prompt += "\n\nExtra instructions from the venue owner:\n" + extra
         messages = [Message(role=item.role, content=item.content) for item in request.history]
         messages.append(Message(role="user", content=request.message))
 
@@ -51,7 +61,7 @@ class ChatService:
     async def _ask_with_tools(
         self, system_prompt: str, messages: list[Message], tools: ToolExecutor
     ) -> LLMReply:
-        max_rounds = get_settings().chat_max_tool_rounds
+        max_rounds = int(self.runtime.get("assistant_max_tool_rounds"))
         for round_number in range(max_rounds + 1):
             reply = await self.llm.generate(system_prompt, messages, tools.specs())
             # shesh bar eo tool chaile ar chalabo na, loop ta sima te thakbe

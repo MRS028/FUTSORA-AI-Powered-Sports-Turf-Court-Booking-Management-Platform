@@ -5,7 +5,6 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
 from app.core.exceptions import (
     BusinessRuleError,
     ConflictError,
@@ -13,6 +12,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.pagination import PageParams
+from app.modules.app_settings.services.runtime_settings import RuntimeSettings
 from app.modules.bookings.models import Booking, BookingStatus
 from app.modules.bookings.repositories.booking_repository import BookingFilters, BookingRepository
 from app.modules.bookings.schemas.booking import BookingCreate
@@ -94,8 +94,11 @@ class BookingService:
 
     async def _check_hold_limit(self, actor: User, customer_id: int) -> None:
         # keu jate onek slot ekshathe dhore na rakhe. Staff er walk-in booking e hold nei
-        limit = get_settings().max_pending_bookings
-        if not is_staff(actor) and await self.bookings.count_active_holds(customer_id) >= limit:
+        if is_staff(actor):
+            return
+        # the admin can change this limit in the settings page
+        limit = int((await RuntimeSettings.load(self.session)).get("max_pending_bookings"))
+        if await self.bookings.count_active_holds(customer_id) >= limit:
             raise BusinessRuleError(
                 f"You already have {limit} unpaid bookings. Pay or cancel one before booking more"
             )

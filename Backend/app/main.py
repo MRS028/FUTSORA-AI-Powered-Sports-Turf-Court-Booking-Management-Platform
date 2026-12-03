@@ -16,6 +16,7 @@ from app.core.logging import setup_logging
 from app.core.rate_limit import RateLimiter
 from app.core.security_headers import SecurityHeadersMiddleware
 from app.mcp_server.server import build_mcp_server
+from app.modules.app_settings.controllers import settings_controller
 from app.modules.auth.controllers import auth_controller
 from app.modules.bookings.controllers import booking_controller
 from app.modules.chat.controllers import chat_controller
@@ -81,6 +82,7 @@ def create_app() -> FastAPI:
         court_controller.price_rule_router,
         court_controller.admin_router,
         membership_controller.router,
+        settings_controller.router,
         price_adjustment_controller.router,
         booking_controller.router,
         booking_controller.slot_router,
