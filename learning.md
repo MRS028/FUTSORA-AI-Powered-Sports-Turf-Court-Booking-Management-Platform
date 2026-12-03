@@ -826,6 +826,14 @@ Lazy loading (প্রথম download ১.৫ MB থেকে ~০.৯ MB), sta
 - **Password:** চোখের আইকনে দেখা/লুকানো (`PasswordInput`), register-এ confirm password (server-এ পাঠানো হয় না)।
 - শিক্ষা: Windows-এ uvicorn বন্ধ করলে child process পোর্ট ধরে রাখতে পারে; পুরনো কোডের সার্ভার চলছে ভেবে ২ ঘণ্টা ভুল দেখা যায় — নতুন সার্ভারে `404` এলে আগে পোর্টের মালিক দেখো।
 
+## Phase 15g: Public তথ্য-পেজ ও responsive
+
+- নতুন পাবলিক রাউট: about, how-it-works, sports, pricing, areas, faq, contact, terms, privacy। সব লগইন ছাড়া; navbar ও footer-এ লিংক।
+- `areas` পেজ venue তালিকা থেকে area গুনে বানায় (আলাদা API লাগেনি)। `/venues?q=` ও `/courts?sport=` এখন URL থেকে filter নেয়।
+- Terms/privacy স্পষ্ট করে লেখা "demo, আইনি পরামর্শ নয়"। Contact পেজে ফর্ম রাখিনি, কারণ ফর্ম কোথাও যাবে না — ভুয়া ফর্ম প্রতারণা হতো।
+- Register-এর পর `/check-email` পেজে redirect (ইমেইল router state-এ যায়; সরাসরি খুললে /register-এ ফেরে)।
+- **Responsive শিক্ষা:** Grid-এর ভেতরে `overflow-x-auto` থাকা কলামে `min-w-0` না দিলে কলাম ১০০০px হয়ে পুরো পেজ চওড়া হয়ে যায় (court পেজে হয়েছিল)। মাপার উপায়: browser-এ `scrollWidth > innerWidth` সব রাউটে চালানো।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।

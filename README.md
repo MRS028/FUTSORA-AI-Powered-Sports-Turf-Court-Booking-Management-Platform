@@ -694,6 +694,16 @@ up to 2 MB, 10 an hour); only addresses from our Cloudinary account can be saved
 one, and allows 5 tries in 5 minutes so a stolen token cannot be used to guess the password.
 The email is not editable: changing it would need a new confirmation flow.
 
+## Public information pages
+
+Open to everyone, no sign in: `/about`, `/how-it-works`, `/sports` (sport guide, links to `/courts?sport=...`),
+`/pricing` (how a price is made, with a demo example), `/areas` (venues counted per area, links to `/venues?q=...`),
+`/faq`, `/contact`, `/terms`, `/privacy`. They are linked from the navbar (wide screens and the phone menu) and the footer.
+Terms and privacy are plain demo texts for a university project, not legal advice. The contact page has no form, because
+nothing could receive it. After sign up the user is sent to `/check-email`, which says where the link was sent.
+Every page was measured for sideways scrolling at phone (375 px) and tablet (768 px) width in the browser;
+the one failure found (the court page on a phone) is fixed. Wide admin tables scroll inside their own card.
+
 ## Email (account confirmation and booking mail)
 
 The API sends two emails through SMTP (Gmail works with an app password):
