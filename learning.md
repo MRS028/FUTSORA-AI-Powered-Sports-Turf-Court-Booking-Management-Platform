@@ -798,6 +798,14 @@ Lazy loading (প্রথম download ১.৫ MB থেকে ~০.৯ MB), sta
 **AI কেন নিজে booking করে না?** ভুল বা প্রতারণামূলক কথায় টাকার কাজ হয়ে যেতে পারে; মানুষের Confirm আর server-এর যাচাই নিরাপদ।
 **Content-Type দেখি না কেন?** ওটা browser বা আক্রমণকারী যা খুশি পাঠাতে পারে; ফাইলের আসল শুরু দেখি।
 
+## Phase 15d: Profile (তথ্য, ছবি, password)
+
+- `PATCH /auth/me`: শুধু নাম, ফোন, ছবি। `role`, `email`, `is_active` পাঠালে ৪২২ (extra field নিষিদ্ধ), তাই কেউ নিজেকে admin বানাতে পারে না।
+- ছবি: `/uploads/avatar` (২ MB, ঘণ্টায় ১০টি)। শুধু আমাদের Cloudinary-র link সংরক্ষণ হয়।
+- `POST /auth/change-password`: আগে বর্তমান password মেলাই; ৫ মিনিটে ৫ বার সীমা, নইলে চুরি যাওয়া token দিয়ে password আন্দাজ করা যেত।
+- ইমেইল বদলানো রাখিনি: বদলালে আবার নিশ্চিতকরণ লাগত।
+- শিক্ষা: Base UI-তে menu label `Group`-এর ভেতরে না থাকলে পুরো পেজ ভেঙে যায়; ব্রাউজারে সত্যিই খুলে দেখা জরুরি।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।

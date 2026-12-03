@@ -488,3 +488,30 @@ export function useUploadImage() {
     },
   })
 }
+
+// ---- my profile ----
+
+export function useUpdateProfile() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: Schemas['ProfileUpdate']) => api<User>('/auth/me', { method: 'PATCH', body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['me'] }),
+  })
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (body: Schemas['ChangePasswordRequest']) =>
+      api<Schemas['MessageResponse']>('/auth/change-password', { method: 'POST', body }),
+  })
+}
+
+export function useUploadAvatar() {
+  return useMutation({
+    mutationFn: (file: File) => {
+      const body = new FormData()
+      body.append('file', file)
+      return api<{ url: string }>('/uploads/avatar', { method: 'POST', body })
+    },
+  })
+}

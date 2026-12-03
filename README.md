@@ -600,7 +600,7 @@ Open <http://localhost:5173>. The dev server proxies `/api` to the API on port 8
 | Area | Pages |
 |---|---|
 | Public | landing, venues, venue detail, courts, court detail with live slots, sign in, register |
-| Customer | book a court (server-side price quote), pay, my bookings, booking detail and cancel, profile |
+| Customer | edit name and phone, profile photo, change password; book a court (server-side price quote), pay, my bookings, booking detail and cancel, profile |
 | Assistant | open to everyone for information; booking asks to sign in and needs a click on Confirm |
 | Staff | bookings (status changes, cash and offline payments, booking for a walk-in customer), daily report |
 | Admin | overview dashboard with charts, payments (review, refund), refunds, venues and courts, prices and policy, users and memberships |
@@ -646,6 +646,15 @@ create a booking or take money by itself. Guest questions are not stored.
 with a signed request and returns the address. Only addresses from our own Cloudinary account can be saved
 as `image_url`; an empty text removes the photo. Settings: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
 `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`. Without them uploads answer 503 and the site shows the drawn covers.
+
+## My profile
+
+`PATCH /auth/me` changes name, phone and photo (`avatar_url`). Role, email and active flag cannot be sent here
+(extra fields are refused). `POST /uploads/avatar` lets any signed in user upload a photo (JPEG, PNG or WebP,
+up to 2 MB, 10 an hour); only addresses from our Cloudinary account can be saved, and an empty text removes the photo.
+`POST /auth/change-password` needs the current password, a new password of 8+ characters that differs from the old
+one, and allows 5 tries in 5 minutes so a stolen token cannot be used to guess the password.
+The email is not editable: changing it would need a new confirmation flow.
 
 ## Email (account confirmation and booking mail)
 

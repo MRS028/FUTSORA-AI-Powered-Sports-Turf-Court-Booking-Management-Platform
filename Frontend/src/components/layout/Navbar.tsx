@@ -4,7 +4,7 @@ import { LayoutDashboard, LogOut, Menu, Ticket, UserRound } from 'lucide-react'
 import { Logo } from '@/components/brand/Logo'
 import { ThemeToggle } from './ThemeToggle'
 import { Button } from '@/components/ui/button'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -79,6 +79,7 @@ export function Navbar() {
                 render={
                   <Button variant="ghost" className="gap-2 px-2">
                     <Avatar className="size-8">
+                      {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
                       <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
                         {initials(user.name)}
                       </AvatarFallback>
