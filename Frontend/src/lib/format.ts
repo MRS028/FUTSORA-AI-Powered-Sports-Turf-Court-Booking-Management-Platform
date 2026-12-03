@@ -1,0 +1,52 @@
+import { format } from 'date-fns'
+
+const TIME_ZONE = 'Asia/Dhaka' // venue time zone, same as the backend default
+
+// the API sends money as strings like "1200.00"
+export function money(value: string | number | null | undefined) {
+  const number = Number(value ?? 0)
+  return `৳${number.toLocaleString('en-BD', { maximumFractionDigits: 2 })}`
+}
+
+export function timeOf(iso: string) {
+  return new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: TIME_ZONE,
+  }).format(new Date(iso))
+}
+
+export function dayOf(iso: string) {
+  return new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: TIME_ZONE,
+  }).format(new Date(iso))
+}
+
+// "18:00:00" -> "6:00 PM"
+export function clock(value: string) {
+  const [hour, minute] = value.split(':').map(Number)
+  const date = new Date(2000, 0, 1, hour, minute)
+  return format(date, 'h:mm a')
+}
+
+export function isoDate(date: Date) {
+  return format(date, 'yyyy-MM-dd')
+}
+
+export const SPORT_LABEL: Record<string, string> = {
+  football: 'Football',
+  futsal: 'Futsal',
+  cricket: 'Cricket',
+  badminton: 'Badminton',
+  tennis: 'Tennis',
+  basketball: 'Basketball',
+}
+
+export function sportLabel(value: string) {
+  return SPORT_LABEL[value] ?? value.charAt(0).toUpperCase() + value.slice(1)
+}
