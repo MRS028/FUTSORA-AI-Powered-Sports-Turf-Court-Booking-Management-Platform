@@ -3619,6 +3619,8 @@ export interface operations {
             query?: {
                 /** @description name, email or phone */
                 search?: string | null;
+                /** @description look up these user ids */
+                ids?: number[] | null;
                 page?: number;
                 size?: number;
             };

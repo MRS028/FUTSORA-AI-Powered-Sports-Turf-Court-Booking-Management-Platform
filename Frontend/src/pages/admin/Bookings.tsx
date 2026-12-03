@@ -14,7 +14,7 @@ import { NewBookingButton } from '@/pages/admin/NewBooking'
 import { EmptyState, ErrorState } from '@/components/common/states'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { ApiError } from '@/api/client'
-import { useBookings, useChangeStatus, useCourts, useCustomers, useOfflinePayment } from '@/api/hooks'
+import { useBookings, useChangeStatus, useCourts, useUserNames, useOfflinePayment } from '@/api/hooks'
 import type { Booking, BookingStatus } from '@/api/types'
 import { dayOf, money, timeOf } from '@/lib/format'
 
@@ -43,7 +43,6 @@ export function AdminBookingsPage() {
   const [status, setStatus] = useState<string | undefined>()
   const [page, setPage] = useState(1)
   const { data, isLoading, error, refetch } = useBookings({ status, page, size: 10 })
-  const customers = useCustomers()
   const courts = useCourts({ size: 100 })
   const change = useChangeStatus()
   const offline = useOfflinePayment()
@@ -51,7 +50,8 @@ export function AdminBookingsPage() {
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<(typeof METHODS)[number]>('cash')
 
-  const names = useMemo(() => new Map(customers.data?.items.map((c) => [c.id, c.name])), [customers.data])
+  const userNames = useUserNames(data?.items.map((b) => b.user_id) ?? [])
+  const names = userNames.data ?? new Map<number, string>()
   const courtNames = useMemo(() => new Map(courts.data?.items.map((c) => [c.id, c.name])), [courts.data])
 
   function move(booking: Booking, next: BookingStatus) {

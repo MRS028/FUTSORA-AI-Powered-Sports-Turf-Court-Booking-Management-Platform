@@ -2636,6 +2636,28 @@
             "description": "name, email or phone"
           },
           {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "maxItems": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "look up these user ids",
+              "title": "Ids"
+            },
+            "description": "look up these user ids"
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,

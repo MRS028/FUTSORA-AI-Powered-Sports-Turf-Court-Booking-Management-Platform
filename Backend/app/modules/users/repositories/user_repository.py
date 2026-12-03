@@ -27,8 +27,11 @@ class UserRepository:
         role: UserRole | None = None,
         is_active: bool | None = None,
         search: str | None = None,
+        ids: list[int] | None = None,
     ) -> tuple[list[User], int]:
         filters = []
+        if ids:
+            filters.append(User.id.in_(ids))
         if role is not None:
             filters.append(User.role == role)
         if is_active is not None:

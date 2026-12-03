@@ -19,6 +19,11 @@ async def list_customers(
     service: UserServiceDep,
     params: Pagination,
     search: str | None = Query(None, max_length=100, description="name, email or phone"),
+    ids: list[int] | None = Query(None, max_length=100, description="look up these user ids"),
 ) -> Page[CustomerResponse]:
-    users, total = await service.list_users(params, UserRole.PLAYER, True, search)
+    if ids:
+        # lookup by id (to show names in booking lists): any role, so old accounts still resolve
+        users, total = await service.list_users(params, None, None, None, ids=ids)
+    else:
+        users, total = await service.list_users(params, UserRole.PLAYER, True, search)
     return Page[CustomerResponse].create(users, total, params)

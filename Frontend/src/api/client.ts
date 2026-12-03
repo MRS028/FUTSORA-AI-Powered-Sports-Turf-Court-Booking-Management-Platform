@@ -17,7 +17,8 @@ export class ApiError extends Error {
   }
 }
 
-type Query = Record<string, string | number | boolean | undefined | null>
+type Scalar = string | number | boolean
+type Query = Record<string, Scalar | Scalar[] | undefined | null>
 
 interface Options {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
@@ -29,7 +30,8 @@ interface Options {
 function buildUrl(path: string, query?: Query) {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query ?? {})) {
-    if (value !== undefined && value !== null && value !== '') params.set(key, String(value))
+    if (Array.isArray(value)) value.forEach((item) => params.append(key, String(item))) // ?ids=1&ids=2
+    else if (value !== undefined && value !== null && value !== '') params.set(key, String(value))
   }
   const text = params.toString()
   return `${API_ORIGIN}/api/v1${path}${text ? `?${text}` : ''}`

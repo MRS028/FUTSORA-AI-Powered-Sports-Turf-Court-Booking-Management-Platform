@@ -20,8 +20,11 @@ class UserService:
         role: UserRole | None,
         is_active: bool | None,
         search: str | None,
+        ids: list[int] | None = None,
     ) -> tuple[list[User], int]:
-        return await self.users.list_users(params.offset, params.size, role, is_active, search)
+        return await self.users.list_users(
+            params.offset, params.size, role, is_active, search, ids
+        )
 
     async def get_user(self, user_id: int) -> User:
         user = await self.users.get_by_id(user_id)

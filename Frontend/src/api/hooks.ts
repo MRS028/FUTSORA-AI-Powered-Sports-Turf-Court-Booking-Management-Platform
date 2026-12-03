@@ -305,6 +305,17 @@ export function useCustomers(search?: string) {
   })
 }
 
+// names for a list of user ids (staff only), so bookings show a name instead of "User #26"
+export function useUserNames(ids: number[]) {
+  const unique = [...new Set(ids)].sort((a, b) => a - b)
+  return useQuery({
+    queryKey: ['user-names', unique],
+    enabled: unique.length > 0,
+    queryFn: () => api<Page<Schemas['CustomerResponse']>>('/customers', { query: { ids: unique, size: 100 } }),
+    select: (page) => new Map(page.items.map((c) => [c.id, c.name])),
+  })
+}
+
 export function useChangeStatus() {
   const client = useQueryClient()
   return useMutation({
