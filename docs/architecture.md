@@ -25,7 +25,7 @@ repository root
 │   ├── alembic/
 │   ├── scripts/
 │   └── tests/
-├── Frontend/           built after the backend is finished
+├── Frontend/           React + TypeScript web app (Vite, Tailwind, shadcn/ui)
 ├── docs/
 ├── docker-compose.yml  added with the database in Phase 2
 ├── .env.example

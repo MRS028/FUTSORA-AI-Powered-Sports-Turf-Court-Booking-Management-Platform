@@ -24,8 +24,10 @@ tool calling and RAG, and an MCP server.
 
 ## Technology
 
-Python 3.12, FastAPI, uv, Pydantic v2, SQLAlchemy 2 (async), PostgreSQL with
+Backend: Python 3.12, FastAPI, uv, Pydantic v2, SQLAlchemy 2 (async), PostgreSQL with
 pgvector, pytest, Ruff, MyPy.
+Frontend: React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hook Form + Zod,
+Zustand, React Router, Recharts.
 
 ## Local setup
 
@@ -582,6 +584,45 @@ below then use that password. No password is stored in the repository.
 | `demo.admin@example.com` | admin |
 | `demo.staff@example.com` | staff |
 | `demo.player@example.com` | player (10% membership in the first demo venue) |
+
+## Frontend
+
+The web app lives in [Frontend/](Frontend/). Start the database and the API first, then:
+
+```powershell
+cd Frontend
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173>. The dev server proxies `/api` to the API on port 8000, so no CORS setup is needed.
+
+| Area | Pages |
+|---|---|
+| Public | landing, venues, venue detail, courts, court detail with live slots, sign in, register |
+| Customer | book a court (server-side price quote), pay, my bookings, booking detail and cancel, profile, AI assistant chat |
+| Staff | bookings (status changes, cash and offline payments), daily report |
+| Admin | overview dashboard with charts, payments (review, refund), refunds, venues and courts, prices and policy, users and memberships |
+
+Design: dark "stadium night" theme with a light theme, switch in the navbar.
+
+How the frontend stays safe:
+
+- The browser keeps only the access token. The user and role always come from `/auth/me`; the role is never read
+  from the token. Admin pages are hidden for other roles and the API checks the role again on every call.
+- The price is calculated by the server. The browser only shows the quote it gets back.
+- After paying, the payment page asks the server for the real status. A redirect to the success page alone
+  never marks anything as paid.
+- Types are generated from the backend OpenAPI (`npm run gen:api` in `Frontend/`), so a changed API fails the
+  build instead of failing for users.
+
+Deploying the frontend on its own (for example Vercel): set `VITE_API_URL` to the public address of the API
+(see `Frontend/.env.example`), and on the API set `FRONTEND_URL` to the address of the site. `FRONTEND_URL` turns on
+CORS for that one origin and sends the payment gateway redirects back to `/payment/result`.
+`Frontend/vercel.json` rewrites every path to `index.html` so page refreshes work.
+
+Not verified: a real SSLCommerz checkout from the browser (no store credentials were available).
+The pages were checked against the local API with demo data; there are no automated frontend tests yet.
 
 ## Database
 

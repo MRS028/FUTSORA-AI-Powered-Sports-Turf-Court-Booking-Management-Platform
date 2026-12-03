@@ -693,6 +693,49 @@ migration, seed, ingest, login, dashboard, MCP সব কাজ করেছে�
 **Docker কেন?** "আমার কম্পিউটারে চলে"-র সমস্যা মেটায়: একই image যেকোনো জায়গায় একই চলে।
 **একাধিক worker কেন না?** Rate limiter memory-তে; একাধিক worker হলে প্রত্যেকের আলাদা গণনা, Redis লাগত।
 
+## Phase 15: Frontend (React + TypeScript)
+
+### ১. কেন এই stack
+
+- **React 19 + TypeScript:** type দিয়ে ভুল build-এই ধরা পড়ে। Backend-এর OpenAPI থেকে type নিজে তৈরি করি
+  (`npm run gen:api`), তাই API বদলালে frontend-এর কোড compile হয় না, ব্যবহারকারীর কাছে ভাঙে না।
+- **Vite:** দ্রুত dev server ও build। dev-এ `/api` proxy করি backend-এ, তাই CORS লাগে না।
+- **Tailwind CSS 4 + shadcn/ui:** নিজের মতো দেখতে সুন্দর component, কোড আমাদের project-এই থাকে।
+- **TanStack Query:** server-এর data (cache, loading, error, আবার আনা) এক জায়গায়। Slot প্রতি ৩০ সেকেন্ডে নিজে নতুন হয়।
+- **React Hook Form + Zod:** form আর validation। **Zustand:** শুধু token আর theme রাখে। **Recharts:** dashboard chart।
+
+### ২. যা বানালাম
+
+- Public: landing, venue, court, court detail (তারিখ বেছে slot নেওয়া), sign in, register।
+- Customer: booking তৈরি, payment, my bookings, cancel, profile, AI chat (নিচে ভাসমান বোতাম)।
+- Staff/Admin: dashboard, bookings (status বদল, নগদ payment), daily report, payments (review, refund), refunds,
+  venue ও court, price rule, policy, user ও membership।
+
+### ৩. নিরাপত্তার সিদ্ধান্ত
+
+1. **Role কখনো token থেকে পড়ি না।** Browser-এ শুধু token থাকে; user ও role প্রতিবার `/auth/me` থেকে আসে।
+   Admin page লুকানো থাকে, কিন্তু আসল পাহারা backend-এ (প্রতি API-তে role check)।
+2. **দাম server ঠিক করে।** Browser শুধু server-এর quote দেখায়।
+3. **Payment সফল কি না, server বলে।** Success URL-এ redirect হলেও page `/payments/{id}` থেকে আসল অবস্থা জানতে চায়।
+4. **নিজেকে বন্ধ করা যায় না:** admin নিজের role বদলাতে বা নিজের account বন্ধ করতে পারে না (switch disabled)।
+
+### ৪. যা শিখলাম / যা ভুল হয়েছিল
+
+- TypeScript 7-এ `baseUrl` নেই, শুধু `paths` লাগে। shadcn-এর generate করা import ভুল ছিল, ঠিক করেছি।
+- Hook-এর নিয়ম: helper function-এর ভেতরে `useMutation` ডাকলে নাম `use...` হতে হয়, নইলে lint ধরে।
+- Staff-এর জন্য dashboard API নেই, তাই `/admin`-এ staff ঢুকলে নিজে `/admin/bookings`-এ চলে যায়।
+
+### ৫. যা এখনো যাচাই হয়নি
+
+- আসল SSLCommerz sandbox-এ browser থেকে payment (store credential ছিল না)।
+- Frontend-এর automated test নেই; পেজগুলো local API ও demo data দিয়ে হাতে দেখা হয়েছে।
+- Build-এর JS এক ফাইলে ~১.৫ MB; পরে route অনুযায়ী ভাগ (lazy load) করা যায়।
+
+### Viva-র জন্য প্রশ্ন
+
+**Admin page লুকালেই কি নিরাপদ?** না। লুকানো শুধু সুবিধা; নিরাপত্তা backend-এর role check-এ।
+**Type generate কেন?** Frontend আর backend-এর মধ্যে চুক্তি (contract) যন্ত্র দিয়ে মেলানো যায়।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।

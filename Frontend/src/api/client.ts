@@ -1,6 +1,9 @@
 import { useAuth } from '@/stores/auth'
 
 // Same shape as every error of the backend: {"error": {"code", "message", "details"?}}
+// empty in development (Vite proxy), the backend address when the site is deployed separately
+const API_ORIGIN = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
+
 export class ApiError extends Error {
   status: number
   code: string
@@ -29,7 +32,7 @@ function buildUrl(path: string, query?: Query) {
     if (value !== undefined && value !== null && value !== '') params.set(key, String(value))
   }
   const text = params.toString()
-  return `/api/v1${path}${text ? `?${text}` : ''}`
+  return `${API_ORIGIN}/api/v1${path}${text ? `?${text}` : ''}`
 }
 
 export async function api<T>(path: string, options: Options = {}): Promise<T> {

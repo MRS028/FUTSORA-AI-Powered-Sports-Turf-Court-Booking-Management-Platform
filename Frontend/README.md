@@ -23,3 +23,9 @@ Structure: `src/api` (client, generated types, query hooks), `src/pages`, `src/c
 
 The browser keeps only the access token. The user and role are always loaded from `/auth/me`; the role is never
 read from the token.
+
+## Deploying
+
+`npm run build` makes static files in `dist/`. `vercel.json` sends every path to `index.html` (single page app).
+When the site and the API have different addresses, copy `.env.example` to `.env` and set `VITE_API_URL`
+(the API origin, no trailing slash). The API needs `FRONTEND_URL` set to the site address for CORS.
