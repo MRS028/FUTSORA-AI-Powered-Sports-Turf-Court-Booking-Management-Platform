@@ -816,6 +816,16 @@ Lazy loading (প্রথম download ১.৫ MB থেকে ~০.৯ MB), sta
 - **Deploy:** `render.yaml` + `docs/deployment.md`। embedding service production-এ ঐচ্ছিক (free plan-এ model চলে না); ছাড়া assistant চলে, শুধু venue rules খোঁজে না।
 - শিক্ষা: Neon-এর URL-এ `sslmode=require` asyncpg বোঝে না, `ssl=require` লাগে।
 
+## Phase 15f: ২৪/৭ slot, venue তথ্য, Settings, password
+
+- **২৪ ঘণ্টা:** `00:00 - 00:00` মানে সারাদিন (১৬টি ৯০ মিনিটের slot)। আলাদা column রাখিনি, কারণ দুটি সময় থেকেই বোঝা যায়; response-এ `open_24_hours` হিসাব করা property। আগে "একই সময়" ভুল ছিল, এখন শুধু `00:00` চলে। Admin switch বন্ধ করলে সময় বেঁধে দিতে পারে।
+- **Venue তথ্য:** description, phone, facilities (তালিকা), terms। Customer booking-এর আগে terms পড়ে tick দেয় (শুধু screen-এ; server acceptance রাখে না)।
+- **Settings:** `app_settings` টেবিলে key/value। কোড-এ তালিকা (`definitions.py`) ছাড়া কিছু বদলানো যায় না; type/range যাচাই; ভুল হলে কিছুই সেভ হয় না; `null` পাঠালে default ফিরে আসে।
+- **কেন API key এখানে নেই?** secret ডাটাবেসে বা screen-এ রাখলে ফাঁসের ঝুঁকি বাড়ে, তাই শুধু server-এর `.env`। Status panel শুধু হ্যাঁ/না দেখায়।
+- **AI বন্ধ করা:** LLM client তৈরির আগেই যাচাই, তাই key না থাকলেও admin বন্ধ রাখতে পারে।
+- **Password:** চোখের আইকনে দেখা/লুকানো (`PasswordInput`), register-এ confirm password (server-এ পাঠানো হয় না)।
+- শিক্ষা: Windows-এ uvicorn বন্ধ করলে child process পোর্ট ধরে রাখতে পারে; পুরনো কোডের সার্ভার চলছে ভেবে ২ ঘণ্টা ভুল দেখা যায় — নতুন সার্ভারে `404` এলে আগে পোর্টের মালিক দেখো।
+
 ## আগে থেকে জেনে রাখা (পরের phase-এর design)
 
 - **Double booking:** শুধু আগে check করলে হয় না, দুইটা request একসাথে এলে দুটোই "খালি" দেখতে পারে। তাই PostgreSQL exclusion constraint দিয়ে database নিজেই আটকায় (Phase 2-এ করা হয়েছে)।

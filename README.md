@@ -233,6 +233,7 @@ Rules:
 | PATCH | `/bookings/{id}/status` | staff, admin |
 | GET | `/customers` | staff, admin (to find a customer; `?ids=1&ids=2` gives names for a list of user ids) |
 | GET, POST, PATCH, DELETE | `/price-adjustments` | admin (offers and price increases, below) |
+| GET, PATCH | `/admin/settings` | admin (see Admin settings) |
 
 Times are sent with a time zone, for example `2027-01-05T18:00:00+06:00`.
 
@@ -643,6 +644,16 @@ whole number of slots (06:00 to 00:00 is 12 slots; 06:00 to 23:00 is not allowed
 existing venues to 90 minutes and shortened a closing time that did not fit. Old bookings made on a 60 minute
 grid are not changed. The API still accepts another `slot_minutes`; the admin screen fixes it to 90.
 
+**Open 24 hours.** A venue is open all day, every day, unless an admin limits it: `00:00` to `00:00` means 24 hours
+(16 slots of 90 minutes). New venues get this by default, migration 0009 moved the existing ones, and the admin venue
+form has an "Open 24 hours" switch; turn it off to set opening hours. The venue response has `open_24_hours`.
+The same time twice is rejected unless it is `00:00`.
+
+**Venue information.** A venue has `area`, `address`, `description`, `phone`, `facilities` (a short list) and `terms`
+(terms and conditions). They are shown on the venue page; the terms are shown again in the booking panel with a
+checkbox the customer must tick before "Book and pay advance". The tick is a screen check only; the server does not
+store an acceptance. The demo venues have invented texts.
+
 **Assistant for guests.** `POST /chat` works without a login, limited to 20 questions a minute per IP (per user
 when logged in). Guests can ask about venues, free slots, prices and rules. For booking or "my bookings" the
 server returns `login_required: true` and the widget shows a Sign in button; the model cannot get any booking
@@ -656,6 +667,23 @@ create a booking or take money by itself. Guest questions are not stored.
 with a signed request and returns the address. Only addresses from our own Cloudinary account can be saved
 as `image_url`; an empty text removes the photo. Settings: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
 `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`. Without them uploads answer 503 and the site shows the drawn covers.
+
+## Admin settings
+
+`/admin/settings` (admin only, API `GET/PATCH /admin/settings`, `GET /admin/settings/status`) holds the values an
+admin may change while the app runs. They are saved in the `app_settings` table; "use default" removes the saved value
+and the `.env` value (or built-in default) applies again.
+
+| Group | Setting |
+|---|---|
+| AI assistant | on/off, guests allowed, model name, most tool lookups per question, extra instructions |
+| Bookings | unpaid bookings one player may hold |
+| Accounts | new sign ups open or closed |
+
+Only settings listed in `app_settings/definitions.py` exist, each value is checked (type, range, length) and a bad
+request changes nothing. Secrets (LLM key, SMTP password, SSLCommerz, Cloudinary, JWT) are **never** editable or shown:
+the status panel shows only yes/no for each integration. The extra instructions are written by an admin and added to the
+assistant's rules, so give the admin role only to people you trust.
 
 ## My profile
 
